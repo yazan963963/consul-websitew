@@ -9,24 +9,29 @@ const TOKEN_COOKIE = "consul-access-token";
 export type AdminAccess={role:AdminRole;permissions:Permission[];userId:string;email:string;fullName:string};
 
 export async function getAdminAccess(): Promise<AdminAccess | null> {
-  const store = await cookies();
-  const token = store.get(TOKEN_COOKIE)?.value;
-  if (!token) return null;
-  const supabase = getSupabaseClient();
-  if (!supabase) return null;
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user) return null;
-  const { data: profile } = await supabase.from("profiles").select("role, active, permissions, email, full_name").eq("id", data.user.id).maybeSingle();
-  if (!profile || profile.active === false) return null;
-  const rawRole=profile?.role;
-  const role = (["owner","admin","editor","viewer"].includes(rawRole)?rawRole:"viewer") as AdminRole;
-  return {
-    role,
-    permissions:effectivePermissions(role,profile.permissions),
-    userId:data.user.id,
-    email:profile.email || data.user.email || "",
-    fullName:profile.full_name || profile.email || data.user.email || "",
-  };
+  try {
+    const store = await cookies();
+    const token = store.get(TOKEN_COOKIE)?.value;
+    if (!token) return null;
+    const supabase = getSupabaseClient();
+    if (!supabase) return null;
+    const { data, error } = await supabase.auth.getUser(token);
+    if (error || !data.user) return null;
+    const { data: profile } = await supabase.from("profiles").select("role, active, permissions, email, full_name").eq("id", data.user.id).maybeSingle();
+    if (!profile || profile.active === false) return null;
+    const rawRole=profile?.role;
+    const role = (["owner","admin","editor","viewer"].includes(rawRole)?rawRole:"viewer") as AdminRole;
+    return {
+      role,
+      permissions:effectivePermissions(role,profile.permissions),
+      userId:data.user.id,
+      email:profile.email || data.user.email || "",
+      fullName:profile.full_name || profile.email || data.user.email || "",
+    };
+  } catch (error) {
+    console.error("Unable to resolve admin access", error);
+    return null;
+  }
 }
 
 export async function getAdminRole(){return (await getAdminAccess())?.role??null}

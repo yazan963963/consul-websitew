@@ -78,16 +78,23 @@ function serializeInventory(catalog: Catalog): string[] {
 async function getSupabaseCatalogs(): Promise<Catalog[] | null> {
   const supabase = getSupabaseClient();
   if (!supabase) return null;
-  const [catalogResult, categoryResult, imageResult, warehouseResult] = await Promise.all([
-    supabase.from("catalogs").select("*").order("sort_order"),
-    supabase.from("categories").select("id, slug"),
-    supabase.from("catalog_images").select("*").order("sort_order"),
-    supabase.from("catalog_warehouses").select("catalog_id, warehouse_id"),
-  ]);
-  if (catalogResult.error) throw catalogResult.error;
-  if (categoryResult.error) throw categoryResult.error;
-  if (imageResult.error) throw imageResult.error;
-  if (warehouseResult.error) throw warehouseResult.error;
+  let catalogResult, categoryResult, imageResult, warehouseResult;
+  try {
+    [catalogResult, categoryResult, imageResult, warehouseResult] = await Promise.all([
+      supabase.from("catalogs").select("*").order("sort_order"),
+      supabase.from("categories").select("id, slug"),
+      supabase.from("catalog_images").select("*").order("sort_order"),
+      supabase.from("catalog_warehouses").select("catalog_id, warehouse_id"),
+    ]);
+  } catch (error) {
+    console.error("Unable to load catalogs from Supabase", error);
+    return null;
+  }
+  const readError = catalogResult.error || categoryResult.error || imageResult.error || warehouseResult.error;
+  if (readError) {
+    console.error("Unable to load catalogs from Supabase", readError);
+    return null;
+  }
 
   const categoryById = new Map((categoryResult.data ?? []).map((c) => [c.id, c.slug]));
   const imagesByCatalog = new Map<string, CatalogImage[]>();
@@ -145,16 +152,22 @@ export async function getCatalogById(id: string) { return (await getCatalogs()).
 export async function getCategories(): Promise<Category[]> {
   const supabase = getSupabaseClient();
   if (!supabase) return memoryCategories;
-  const { data, error } = await supabase.from("categories").select("id, slug, name_ar, name_en").order("name_en");
-  if (error) throw error;
+  let result;
+  try { result = await supabase.from("categories").select("id, slug, name_ar, name_en").order("name_en"); }
+  catch (error) { console.error("Unable to load categories from Supabase", error); return memoryCategories; }
+  const { data, error } = result;
+  if (error) { console.error("Unable to load categories from Supabase", error); return memoryCategories; }
   return (data ?? []).map((row) => ({ id: row.id, slug: row.slug, nameAr: row.name_ar, nameEn: row.name_en }));
 }
 
 export async function getWarehouses(): Promise<Warehouse[]> {
   const supabase = getSupabaseClient();
   if (!supabase) return [...memoryWarehouses].sort((a,b)=>a.sortOrder-b.sortOrder);
-  const { data, error } = await supabase.from("warehouses").select("*").eq("active", true).order("sort_order");
-  if (error) throw error;
+  let result;
+  try { result = await supabase.from("warehouses").select("*").eq("active", true).order("sort_order"); }
+  catch (error) { console.error("Unable to load warehouses from Supabase", error); return [...memoryWarehouses].sort((a,b)=>a.sortOrder-b.sortOrder); }
+  const { data, error } = result;
+  if (error) { console.error("Unable to load warehouses from Supabase", error); return [...memoryWarehouses].sort((a,b)=>a.sortOrder-b.sortOrder); }
   return (data ?? []).map(row=>({ id:row.id, slug:row.slug, nameAr:row.name_ar, nameEn:row.name_en, cityAr:row.city_ar, cityEn:row.city_en, descriptionAr:row.description_ar??undefined, descriptionEn:row.description_en??undefined, sortOrder:row.sort_order??0, active:row.active??true }));
 }
 
@@ -264,8 +277,11 @@ export async function reorderCatalogs(orderedIds: string[]): Promise<void> {
 export async function getSiteSettings(): Promise<SiteSettings> {
   const supabase = getSupabaseClient();
   if (!supabase) return memorySiteSettings;
-  const { data, error } = await supabase.from("site_settings").select("value").eq("key", "public_site").maybeSingle();
-  if (error) throw error;
+  let result;
+  try { result = await supabase.from("site_settings").select("value").eq("key", "public_site").maybeSingle(); }
+  catch (error) { console.error("Unable to load site settings from Supabase", error); return memorySiteSettings; }
+  const { data, error } = result;
+  if (error) { console.error("Unable to load site settings from Supabase", error); return memorySiteSettings; }
   return { ...memorySiteSettings, ...((data?.value as Partial<SiteSettings> | null) ?? {}) };
 }
 
