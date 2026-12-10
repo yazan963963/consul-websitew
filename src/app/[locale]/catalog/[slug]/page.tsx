@@ -11,6 +11,9 @@ import ProductModels from "@/components/ProductModels";
 import ShareMenu from "@/components/ShareMenu";
 import { formatDate } from "@/lib/utils";
 
+// Keep independently managed product models fresh alongside catalog content.
+export const revalidate = 60;
+
 export async function generateStaticParams() {
   const catalogs = await getCatalogs();
   return catalogs.map((c) => ({ slug: c.slug }));
