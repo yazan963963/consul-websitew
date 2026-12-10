@@ -9,6 +9,7 @@ import { MessageCircle, Search, Menu, X } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/getDictionary";
 import ThemeToggle from "./ThemeToggle";
+import CartLink from "./CartLink";
 
 export default function Navbar({ locale, dict, whatsapp }: { locale: Locale; dict: Dictionary; whatsapp?: string }) {
   const [scrolled, setScrolled] = useState(false);
@@ -53,6 +54,7 @@ export default function Navbar({ locale, dict, whatsapp }: { locale: Locale; dic
         </nav>
 
         <div className="flex items-center gap-3">
+          <CartLink locale={locale}/>
           {whatsapp && <a href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="hidden rounded-full border border-(--color-line) p-2 text-(--color-gold) transition hover:border-(--color-gold) md:inline-flex"><MessageCircle size={16}/></a>}
           <button
             aria-label={dict.nav.search}
