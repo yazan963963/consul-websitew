@@ -7,9 +7,9 @@ import { ArrowLeft, ArrowRight, BookOpen, Share2, Sparkles } from "lucide-react"
 import { useRef } from "react";
 import type { Dictionary } from "@/i18n/getDictionary";
 import type { Locale } from "@/i18n/config";
-import type { Catalog } from "@/lib/types";
+import type { PublicCatalog } from "@/lib/public-catalog";
 
-export default function Hero({dict,locale,catalogs,totalProducts,description}:{dict:Dictionary;locale:Locale;catalogs:Catalog[];totalProducts:number;description?:string}) {
+export default function Hero({dict,locale,catalogs,totalProducts,description}:{dict:Dictionary;locale:Locale;catalogs:PublicCatalog[];totalProducts:number;description?:string}) {
   const ref=useRef<HTMLDivElement>(null);const {scrollYProgress}=useScroll({target:ref,offset:["start start","end start"]});const visualY=useTransform(scrollYProgress,[0,1],[0,80]);const ar=locale==="ar";const Arrow=ar?ArrowLeft:ArrowRight;const visualCatalogs=catalogs.filter(c=>c.id.startsWith("imported-")).slice(0,3);
   return <section ref={ref} className="relative min-h-[82svh] overflow-hidden border-b border-(--color-line) bg-[radial-gradient(circle_at_70%_20%,rgba(201,162,39,.13),transparent_40%)]">
     <div className="hero-grid absolute inset-0 opacity-35"/><div className="absolute -start-40 top-10 size-[32rem] rounded-full bg-(--color-gold)/10 blur-[150px]"/><div className="absolute -end-48 bottom-0 size-[34rem] rounded-full bg-(--color-gold-deep)/10 blur-[160px]"/>

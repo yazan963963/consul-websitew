@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import CatalogCard from "./CatalogCard";
-import type { Catalog, Category } from "@/lib/types";
+import type { PublicCatalog } from "@/lib/public-catalog";
+import type { Category } from "@/lib/types";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/getDictionary";
 
@@ -16,7 +17,7 @@ export default function CatalogGrid({
   title,
   hideCategories = false,
 }: {
-  catalogs: Catalog[];
+  catalogs: PublicCatalog[];
   categories: Category[];
   locale: Locale;
   dict: Dictionary;

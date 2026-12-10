@@ -5,7 +5,7 @@ import type { Dictionary } from "@/i18n/getDictionary";
 import InventoryEditor from "@/components/admin/InventoryEditor";
 
 export default function CatalogForm({
-  action, catalog, categories, warehouses, locale, dict, error,
+  action, catalog, categories, warehouses, locale, dict, error, canManageInventory = true,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   catalog?: Catalog;
@@ -14,6 +14,7 @@ export default function CatalogForm({
   locale: Locale;
   dict: Dictionary;
   error?: string;
+  canManageInventory?: boolean;
 }) {
   const inputClass = "w-full rounded-lg border border-(--color-line) bg-(--color-ink) px-4 py-3 text-(--color-ivory) outline-none focus:border-(--color-gold)";
   const labelClass = "mb-1.5 block text-xs text-(--color-bone)";
@@ -54,7 +55,7 @@ export default function CatalogForm({
         <input name="pdfFile" type="file" accept="application/pdf" className={inputClass} />
       </div>
       <div><label className={labelClass}>{dict.catalog.products}</label><input name="productCount" type="number" min="0" defaultValue={catalog?.productCount ?? 0} className={inputClass} /></div>
-      <InventoryEditor initial={catalog?.inventory ?? catalog?.colors.map((color)=>({color,sku:"",barcode:"",quantities:{}})) ?? []} warehouses={warehouses} locale={locale}/>
+      {canManageInventory && <InventoryEditor initial={catalog?.inventory ?? catalog?.colors.map((color)=>({color,sku:"",barcode:"",quantities:{}})) ?? []} warehouses={warehouses} locale={locale}/>}
       <div className="flex flex-wrap gap-6 text-sm text-(--color-ivory)">
         <label className="flex items-center gap-2"><input type="checkbox" name="featured" defaultChecked={catalog?.featured} className="accent-(--color-gold)" /> {dict.admin.featured}</label>
         <label className="flex items-center gap-2"><input type="checkbox" name="isNew" defaultChecked={catalog?.isNew} className="accent-(--color-gold)" /> {dict.admin.newBadge}</label>

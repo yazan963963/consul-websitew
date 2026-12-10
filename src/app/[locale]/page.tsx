@@ -1,3 +1,4 @@
+import { toPublicCatalog } from "@/lib/public-catalog";
 import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { getCatalogs, getSiteSettings, getWarehouses } from "@/lib/data";
@@ -15,8 +16,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
 
   return (
     <>
-      <Hero dict={dict} locale={locale} catalogs={catalogs} totalProducts={catalogs.reduce((sum, catalog) => sum + catalog.productCount, 0)} description={locale === "ar" ? settings.heroDescriptionAr : settings.heroDescriptionEn} />
-      <WarehouseShowcase warehouses={warehouses} catalogs={catalogs} locale={locale} />
+      <Hero dict={dict} locale={locale} catalogs={catalogs.map(toPublicCatalog)} totalProducts={catalogs.reduce((sum, catalog) => sum + catalog.productCount, 0)} description={locale === "ar" ? settings.heroDescriptionAr : settings.heroDescriptionEn} />
+      <WarehouseShowcase warehouses={warehouses} catalogs={catalogs.map(toPublicCatalog)} locale={locale} />
     </>
   );
 }

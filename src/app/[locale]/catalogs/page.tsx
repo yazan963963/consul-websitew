@@ -1,3 +1,4 @@
+import { toPublicCatalog } from "@/lib/public-catalog";
 import CatalogGrid from "@/components/CatalogGrid";
 import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
@@ -16,5 +17,5 @@ export default async function CatalogsPage({
     getSiteSettings(),
   ]);
 
-  return <CatalogGrid catalogs={catalogs} categories={categories} locale={locale} dict={dict} description={locale === "ar" ? settings.libraryDescriptionAr : settings.libraryDescriptionEn} />;
+  return <CatalogGrid catalogs={catalogs.map(toPublicCatalog)} categories={categories} locale={locale} dict={dict} description={locale === "ar" ? settings.libraryDescriptionAr : settings.libraryDescriptionEn} />;
 }

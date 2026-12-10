@@ -1,5 +1,5 @@
 import CatalogCard from "./CatalogCard";
-import type { Catalog } from "@/lib/types";
+import type { PublicCatalog } from "@/lib/public-catalog";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/getDictionary";
 
@@ -9,7 +9,7 @@ export default function BestSellers({
   dict,
   description,
 }: {
-  catalogs: Catalog[];
+  catalogs: PublicCatalog[];
   locale: Locale;
   dict: Dictionary;
   description?: string;

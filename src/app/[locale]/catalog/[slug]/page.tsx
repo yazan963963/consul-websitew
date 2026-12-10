@@ -1,3 +1,4 @@
+import { toPublicAvailability } from "@/lib/public-catalog";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { Locale } from "@/i18n/config";
@@ -60,7 +61,7 @@ export default async function CatalogPage({
       </div>
 
       <CatalogViewer images={catalog.images} dict={dict} dir={localeMeta[locale].dir} />
-      <div className="mt-6"><InventoryDisplay inventory={catalog.inventory} warehouses={warehouses.filter((warehouse)=>catalog.warehouseIds.includes(warehouse.id))} locale={locale}/></div>
+      <div className="mt-6"><InventoryDisplay inventory={toPublicAvailability(catalog.inventory, catalog.warehouseIds)} warehouses={warehouses.filter((warehouse)=>catalog.warehouseIds.includes(warehouse.id))} locale={locale}/></div>
     </div>
   );
 }

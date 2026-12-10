@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import type { Catalog } from "@/lib/types";
+import type { PublicCatalog } from "@/lib/public-catalog";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/getDictionary";
 
@@ -14,7 +14,7 @@ export default function CatalogCard({
   dict,
   priority = false,
 }: {
-  catalog: Catalog;
+  catalog: PublicCatalog;
   locale: Locale;
   dict: Dictionary;
   priority?: boolean;

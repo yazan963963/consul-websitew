@@ -1,3 +1,4 @@
+import { toPublicCatalog } from "@/lib/public-catalog";
 import { notFound } from "next/navigation";
 import { Building2, MapPin } from "lucide-react";
 import type { Locale } from "@/i18n/config";
@@ -20,6 +21,6 @@ export default async function WarehousePage({params}:{params:Promise<{locale:Loc
         <p className="mt-5 flex items-center gap-2 text-sm text-(--color-bone)"><MapPin size={15} className="text-(--color-gold)"/>{ar?warehouse.cityAr:warehouse.cityEn} · {catalogs.length} {ar?"نوع حقيبة":"bag types"}</p>
       </div>
     </section>
-    <CatalogGrid catalogs={catalogs} categories={categories} locale={locale} dict={dict} title={ar?"أنواع الحقائب":"Bag types"} hideCategories/>
+    <CatalogGrid catalogs={catalogs.map(toPublicCatalog)} categories={categories} locale={locale} dict={dict} title={ar?"أنواع الحقائب":"Bag types"} hideCategories/>
   </>;
 }

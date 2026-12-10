@@ -111,7 +111,10 @@ alter table catalog_warehouses enable row level security;
 alter table activity_log enable row level security;
 
 create policy "Public read categories" on categories for select using (true);
-create policy "Public read catalogs" on catalogs for select using (true);
+-- Catalog rows contain private inventory. Public pages read through the server
+-- service client and explicitly project public fields before serialization.
+drop policy if exists "Public read catalogs" on catalogs;
+revoke select on table public.catalogs from anon, authenticated;
 create policy "Public read catalog_images" on catalog_images for select using (true);
 create policy "Public read warehouses" on warehouses for select using (active = true);
 create policy "Public read catalog warehouses" on catalog_warehouses for select using (true);
