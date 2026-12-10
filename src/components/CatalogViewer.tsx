@@ -89,7 +89,7 @@ export default function CatalogViewer({
           <ChevronLeft size={18} className="rtl:rotate-180" />
         </button>
 
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-(--color-line) bg-[radial-gradient(circle_at_center,rgba(198,154,62,.08),transparent_62%)] shadow-[0_28px_90px_rgba(0,0,0,.28)] sm:aspect-video">
+        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-(--color-line) bg-[#f5f3ef] sm:aspect-video">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={current.id}
@@ -113,7 +113,7 @@ export default function CatalogViewer({
                   src={current.url}
                   alt={current.alt ?? ""}
                   fill
-                  sizes="(max-width: 768px) 90vw, 500px"
+                  sizes="(max-width: 768px) 95vw, 1000px"
                   className="object-contain p-1 sm:p-2"
                   priority={index === 0}
                 />

@@ -50,14 +50,13 @@ export default async function CatalogPage({
   const shareUrl = `${siteUrl}/${locale}/catalog/${catalog.slug}`;
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-10 md:px-8">
+    <div className="mx-auto max-w-7xl px-5 py-10 md:px-8 md:py-14">
       <div className="mb-8 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-(--color-gold)">{catalog.category}</p>
-          <h1 className="mt-1 font-(family-name:--font-display) text-3xl text-(--color-ivory)">{name}</h1>
-          <p className="mt-2 text-xs uppercase tracking-[.16em] text-(--color-gold)">{catalog.modelCode}</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-(--color-gold)">{locale==="ar"?"مكتبة CONSUL / الكتالوج":"CONSUL LIBRARY / CATALOG"}</p>
+          <h1 className="mt-3 font-(family-name:--font-display) text-3xl md:text-4xl text-(--color-ivory)">{name}</h1>
           <p className="mt-2 text-sm text-(--color-bone)">
-            {catalog.productCount} {dict.catalog.products} · {dict.catalog.updated}{" "}
+            {catalog.images.length} {locale === "ar" ? "صورة" : "images"} · {dict.catalog.updated}{" "}
             {formatDate(catalog.updatedAt, locale)}
           </p>
         </div>
@@ -65,7 +64,7 @@ export default async function CatalogPage({
       </div>
 
       <CatalogViewer images={catalog.images} dict={dict} dir={localeMeta[locale].dir} />
-      <div className="mt-6"><InventoryDisplay inventory={toPublicAvailability(catalog.inventory, catalog.warehouseIds)} warehouses={warehouses.filter((warehouse)=>catalog.warehouseIds.includes(warehouse.id))} locale={locale}/></div>
+      <details className="mt-6 rounded-xl border border-(--color-line) p-4"><summary className="cursor-pointer text-sm text-(--color-bone)">{locale==="ar"?"ألوان المجموعة وتوفرها":"Collection colors & availability"}</summary><div className="mt-4"><InventoryDisplay inventory={toPublicAvailability(catalog.inventory, catalog.warehouseIds)} warehouses={warehouses.filter((warehouse)=>catalog.warehouseIds.includes(warehouse.id))} locale={locale}/></div></details>
       {!catalog.id.startsWith("imported-") && <ProductModels catalogId={catalog.id} warehouses={warehouses.filter(w=>catalog.warehouseIds.includes(w.id))} locale={locale}/>}
     </div>
   );

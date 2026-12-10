@@ -1,98 +1,19 @@
-"use client";
+'use client';
+import Image from 'next/image';
+import Link from 'next/link';
+import {usePathname,useRouter} from 'next/navigation';
+import {useState} from 'react';
+import {Search,Menu,X,ArrowUpLeft,ArrowUpRight} from 'lucide-react';
+import ThemeToggle from './ThemeToggle';
+import CartLink from './CartLink';
+import type {Locale} from '@/i18n/config';
+import type {Dictionary} from '@/i18n/getDictionary';
 
-import Link from "next/link";
-import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { MessageCircle, Search, Menu, X } from "lucide-react";
-import type { Locale } from "@/i18n/config";
-import type { Dictionary } from "@/i18n/getDictionary";
-import ThemeToggle from "./ThemeToggle";
-import CartLink from "./CartLink";
-
-export default function Navbar({ locale, dict, whatsapp }: { locale: Locale; dict: Dictionary; whatsapp?: string }) {
-  const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  const router = useRouter();
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const otherLocale: Locale = locale === "ar" ? "en" : "ar";
-  const switchHref = pathname.replace(`/${locale}`, `/${otherLocale}`) || `/${otherLocale}`;
-
-  const links = [
-    { href: `/${locale}/warehouses`, label: locale === "ar" ? "المستودعات" : "Warehouses" },
-    { href: `/${locale}/catalogs`, label: dict.nav.catalogs },
-    { href: `/${locale}#new-arrivals`, label: dict.nav.newArrivals },
-    { href: `/${locale}#best-sellers`, label: dict.nav.bestSellers },
-  ];
-
-  return (
-    <motion.header
-      initial={{ y: -80 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className="fixed inset-x-0 top-0 z-50 px-3 pt-3"
-    >
-      <div className={`mx-auto flex max-w-7xl items-center justify-between rounded-2xl border px-4 py-3 transition-all duration-500 md:px-5 ${scrolled ? "border-(--color-gold)/15 bg-(--color-ink)/80 shadow-2xl shadow-black/20 backdrop-blur-2xl" : "border-white/8 bg-(--color-ink)/35 backdrop-blur-md"}`}>
-        <Link href={`/${locale}`} aria-label="CONSUL" className="relative h-11 w-24 shrink-0">
-          <Image src="/brand/consul-logo-transparent.png" alt="CONSUL" fill priority sizes="96px" className="object-contain" />
-        </Link>
-
-        <nav className="hidden items-center gap-1 rounded-full border border-(--color-line) bg-(--color-surface)/45 p-1 md:flex">
-          {links.map((l) => (
-            <a key={l.href} href={l.href} className="rounded-full px-4 py-2 text-xs text-(--color-bone) transition hover:bg-(--color-surface-2) hover:text-(--color-gold)">
-              {l.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-3">
-          <CartLink locale={locale}/>
-          {whatsapp && <a href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="hidden rounded-full border border-(--color-line) p-2 text-(--color-gold) transition hover:border-(--color-gold) md:inline-flex"><MessageCircle size={16}/></a>}
-          <button
-            aria-label={dict.nav.search}
-            onClick={() => {
-              const search = document.getElementById("site-search");
-              if (search) search.focus();
-              else router.push(`/${locale}/catalogs`);
-            }}
-            className="hidden rounded-full border border-(--color-line) p-2 text-(--color-ivory) transition hover:border-(--color-gold) hover:text-(--color-gold) md:inline-flex"
-          >
-            <Search size={16} />
-          </button>
-          <ThemeToggle />
-          <button
-            onClick={() => router.push(switchHref)}
-            className="rounded-full border border-(--color-line) px-3 py-1.5 text-xs tracking-wide text-(--color-ivory) transition hover:border-(--color-gold) hover:text-(--color-gold)"
-          >
-            {otherLocale.toUpperCase()}
-          </button>
-          <button
-            className="rounded-full border border-(--color-line) p-2 text-(--color-ivory) md:hidden"
-            onClick={() => setOpen((v) => !v)}
-            aria-label="menu"
-          >
-            {open ? <X size={16} /> : <Menu size={16} />}
-          </button>
-        </div>
-      </div>
-
-      {open && (
-        <div className="mx-auto mt-2 flex max-w-7xl flex-col gap-2 rounded-2xl border border-(--color-line) bg-(--color-ink)/95 p-4 shadow-2xl backdrop-blur-2xl md:hidden">
-          {links.map((l) => (
-            <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-sm text-(--color-ivory) hover:bg-(--color-surface)">
-              {l.label}
-            </a>
-          ))}
-        </div>
-      )}
-    </motion.header>
-  );
+export default function Navbar({locale,dict}:{locale:Locale;dict:Dictionary;whatsapp?:string}){
+  const [open,setOpen]=useState(false),path=usePathname(),router=useRouter(),ar=locale==='ar';
+  const other=ar?'en':'ar',Arrow=ar?ArrowUpLeft:ArrowUpRight;
+  const links=[{href:`/${locale}`,label:ar?'الرئيسية':'Home'},{href:`/${locale}/warehouses`,label:ar?'المستودعات':'Warehouses'},{href:`/${locale}/catalogs`,label:dict.nav.catalogs}];
+  return <header className="store-header"><div className="border-b border-(--color-line)"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-2 text-[10px] text-(--color-bone) md:px-8"><span className="uppercase tracking-[.2em]">CONSUL <span className="mx-2 text-(--color-gold)">/</span> {ar?'منصة الجملة':'WHOLESALE'}</span><span>{ar?'مكتبة الشركة':'THE CONSUL LIBRARY'}</span></div></div><div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-5 px-5 md:px-8"><Link href={`/${locale}`} aria-label="CONSUL" onClick={()=>setOpen(false)} className="relative h-14 w-28 shrink-0"><Image src="/brand/consul-logo-transparent.png" alt="CONSUL" fill priority sizes="112px" className="object-contain"/></Link><nav aria-label={ar?'التنقل الرئيسي':'Main navigation'} className="hidden items-center gap-9 md:flex">{links.map(l=><Link key={l.href} href={l.href} aria-current={path===l.href?'page':undefined} className={`border-b py-2 text-sm transition ${path===l.href?'border-(--color-gold) text-(--color-ivory)':'border-transparent text-(--color-bone) hover:text-(--color-gold)'}`}>{l.label}</Link>)}</nav><div className="flex items-center gap-2 sm:gap-3"><button aria-label={dict.nav.search} className="hidden rounded-full border border-(--color-line) p-2 text-(--color-bone) sm:block" onClick={()=>{const input=document.getElementById('site-search');if(input)input.focus();else router.push(`/${locale}/catalogs`);}}><Search size={17}/></button><CartLink locale={locale}/><ThemeToggle/><button onClick={()=>router.push(path.replace(`/${locale}`,`/${other}`))} className="px-1 text-xs text-(--color-bone)" aria-label={ar?'English':'العربية'}>{other.toUpperCase()}</button><button aria-expanded={open} aria-label={ar?'القائمة':'Menu'} onClick={()=>setOpen(!open)} className="p-1 md:hidden">{open?<X size={21}/>:<Menu size={21}/>}</button></div></div>
+    {open&&<nav className="border-t border-(--color-line) bg-(--color-ink) px-5 pb-6 md:hidden">{links.map(l=><Link key={l.href} href={l.href} onClick={()=>setOpen(false)} className="flex items-center justify-between border-b border-(--color-line) py-4 text-sm">{l.label}<Arrow size={16} className="text-(--color-gold)"/></Link>)}</nav>}
+  </header>;
 }

@@ -1,20 +1,16 @@
-import { getProducts } from "@/lib/products";
-import { toPublicAvailability } from "@/lib/public-catalog";
-import ProductPurchase from "./ProductPurchase";
-import { storefrontProduct } from "@/lib/storefront-products";
-import type { Locale } from "@/i18n/config";
-import type { Warehouse } from "@/lib/types";
+import {getProducts} from '@/lib/products';
+import {toPublicAvailability} from '@/lib/public-catalog';
+import {storefrontProduct} from '@/lib/storefront-products';
+import ProductPurchase from './ProductPurchase';
+import type {Locale} from '@/i18n/config';
+import type {Warehouse} from '@/lib/types';
+import {Maximize2,Package} from 'lucide-react';
 
-export default async function ProductModels({catalogId,warehouses,locale}:{catalogId:string;warehouses:Warehouse[];locale:Locale}) {
-  const products=(await getProducts(catalogId)).filter(p=>p.status==="published");
+export default async function ProductModels({catalogId,warehouses,locale}:{catalogId:string;warehouses:Warehouse[];locale:Locale}){
+  const products=(await getProducts(catalogId)).filter(p=>p.status==='published');
   if(!products.length)return null;
-  const ar=locale==="ar";
-  const units=ar?{piece:"حقيبة",set:"طقم",carton:"كرتون"}:{piece:"piece",set:"set",carton:"carton"};
-  return <section id="models" className="mt-12 space-y-8 scroll-mt-24"><h2 className="text-2xl text-(--color-ivory)">{ar?"موديلات المجموعة":"Collection models"}</h2>{products.map(product=><article id={`model-${product.model_code.toLowerCase()}`} key={product.id} className="scroll-mt-24 rounded-3xl border border-(--color-line) bg-(--color-surface)/50 p-5 sm:p-7">
-    <p className="font-mono text-xs text-(--color-gold)">{product.model_code}</p><h3 className="mt-2 text-2xl">{ar?product.name_ar:product.name_en||product.name_ar}</h3>
-    <p className="mt-4 whitespace-pre-line text-sm leading-7 text-(--color-bone)">{ar?product.description_ar:product.description_en}</p>
-    <div className="my-5 flex flex-wrap gap-3 text-xs text-(--color-bone)"><span className="rounded-full border border-(--color-line) px-4 py-2">{ar?"وحدة البيع: ":"Selling unit: "}{units[product.sale_unit]} · {product.pieces_per_unit} {ar?"قطعة":"pieces"}</span><span className="rounded-full border border-(--color-line) px-4 py-2">{ar?"الحد الأدنى للطلب: ":"Minimum order: "}{product.minimum_order} {units[product.sale_unit]}</span><span className="rounded-full border border-(--color-line) px-4 py-2">{ar?"زيادة الطلب كل: ":"Order step: "}{product.order_step} {units[product.sale_unit]}</span></div>
-    <div className="mb-6 grid gap-3 sm:grid-cols-2">{product.images.map((url,i)=><a key={url} href={url} target="_blank" rel="noopener noreferrer" aria-label={ar?`فتح صورة ${product.name_ar} ${i+1}`:`Open ${product.name_en} image ${i+1}`} className="overflow-hidden rounded-2xl border border-(--color-line) bg-white"><img src={url} alt={`${ar?product.name_ar:product.name_en} ${i+1}`} loading="lazy" className="aspect-video w-full object-contain"/></a>)}</div>
-    <ProductPurchase product={storefrontProduct(product)} inventory={toPublicAvailability(product.inventory,warehouses.map(w=>w.id))} warehouses={warehouses} locale={locale}/>
-  </article>)}</section>;
+  const ar=locale==='ar',units=ar?{piece:'حقيبة',set:'طقم',carton:'كرتون'}:{piece:'piece',set:'set',carton:'carton'};
+  return <section id="models" className="mt-12 space-y-8 scroll-mt-36"><div className="flex items-end justify-between border-b border-(--color-line) pb-5"><div><p className="section-kicker">THE PRODUCT EDIT</p><h2 className="mt-3 text-2xl font-medium">{ar?'الموديلات وتفاصيل الطلب':'Models & order details'}</h2></div><span className="text-xs text-(--color-smoke)">{products.length} {ar?'موديل':'models'}</span></div>{products.map(p=><article id={`model-${p.model_code.toLowerCase()}`} key={p.id} className="scroll-mt-36 overflow-hidden rounded-2xl border border-(--color-line) bg-(--color-surface)"><div className="grid lg:grid-cols-[1.05fr_1fr]"><div className="min-w-0 border-b border-(--color-line) p-4 sm:p-7 lg:border-b-0 lg:border-e"><div className="space-y-3">{p.images.map((url,i)=><a key={url} href={url} target="_blank" rel="noopener noreferrer" aria-label={ar?`فتح صورة ${p.name_ar} ${i+1}`:`Open ${p.name_en} image ${i+1}`} className="group relative block overflow-hidden rounded-xl bg-[#f5f3ef]"><img src={url} alt={`${ar?p.name_ar:p.name_en} ${i+1}`} loading="lazy" className="aspect-[4/3] w-full object-contain p-3"/><span className="absolute bottom-3 end-3 rounded-full bg-white p-2 text-[#283129] shadow"><Maximize2 size={14}/></span></a>)}</div><p className="mt-4 text-center text-[11px] text-(--color-smoke)">{ar?'اضغط على الصورة لعرض التفاصيل كاملة':'Open image to explore every detail'}</p></div>
+      <div className="min-w-0 p-5 sm:p-8"><div className="mb-4 flex items-center justify-between gap-3"><span className="rounded-md border border-(--color-gold)/25 px-3 py-1.5 font-mono text-xs text-(--color-gold)">{p.model_code}</span><span className="text-[10px] uppercase tracking-[.18em] text-(--color-smoke)">CONSUL / WHOLESALE</span></div><h3 className="text-2xl font-medium leading-9">{ar?p.name_ar:p.name_en||p.name_ar}</h3><div className="my-5 flex flex-wrap gap-2 text-xs"><span className="flex items-center gap-2 rounded-md bg-(--color-surface-2) px-3 py-2 text-(--color-bone)"><Package size={13}/>{ar?'وحدة البيع: ':'Selling unit: '}{units[p.sale_unit]} · {p.pieces_per_unit} {ar?'قطع':'pieces'}</span><span className="rounded-md bg-(--color-surface-2) px-3 py-2 text-(--color-bone)">{ar?'الحد الأدنى: ':'Minimum: '}{p.minimum_order} {units[p.sale_unit]}</span></div><p className="mb-6 whitespace-pre-line text-sm leading-7 text-(--color-bone)">{ar?p.description_ar:p.description_en}</p><ProductPurchase product={storefrontProduct(p)} inventory={toPublicAvailability(p.inventory,warehouses.map(w=>w.id))} warehouses={warehouses} locale={locale}/></div>
+    </div></article>)}</section>;
 }

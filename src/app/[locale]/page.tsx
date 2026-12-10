@@ -16,7 +16,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
 
   return (
     <>
-      <Hero dict={dict} locale={locale} catalogs={catalogs.map(toPublicCatalog)} totalProducts={catalogs.reduce((sum, catalog) => sum + catalog.productCount, 0)} description={locale === "ar" ? settings.heroDescriptionAr : settings.heroDescriptionEn} />
+      <Hero warehouses={warehouses} dict={dict} locale={locale} catalogs={catalogs.map(toPublicCatalog)} totalProducts={catalogs.reduce((sum, catalog) => sum + catalog.productCount, 0)} description={locale === "ar" ? settings.heroDescriptionAr : settings.heroDescriptionEn} />
       <WarehouseShowcase warehouses={warehouses} catalogs={catalogs.map(toPublicCatalog)} locale={locale} />
     </>
   );
