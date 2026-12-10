@@ -21,6 +21,7 @@ export default function AdminShell({children,locale,access}:{children:React.Reac
   const allItems:Array<[string,string,LucideIcon,Permission]>=[
     ["",ar?"نظرة عامة":"Overview",BarChart3,"dashboard.view"],
     ["/catalogs",ar?"الكتالوجات":"Catalogs",BookOpen,"catalogs.view"],
+    ["/products",ar?"المنتجات والموديلات":"Products & models",Boxes,"catalogs.view"],
     ["/inventory",ar?"المخزون والتنبيهات":"Inventory & alerts",Boxes,"catalogs.inventory"],
     ["/share",ar?"مركز المشاركة":"Sharing center",Share2,"catalogs.view"],
     ["/warehouses",ar?"المستودعات":"Warehouses",Warehouse,"warehouses.view"],

@@ -7,6 +7,7 @@ import { getDictionary } from "@/i18n/getDictionary";
 import { getCatalogBySlug, getCatalogs, getWarehouses } from "@/lib/data";
 import CatalogViewer from "@/components/CatalogViewer";
 import InventoryDisplay from "@/components/InventoryDisplay";
+import ProductModels from "@/components/ProductModels";
 import ShareMenu from "@/components/ShareMenu";
 import { formatDate } from "@/lib/utils";
 
@@ -62,6 +63,7 @@ export default async function CatalogPage({
 
       <CatalogViewer images={catalog.images} dict={dict} dir={localeMeta[locale].dir} />
       <div className="mt-6"><InventoryDisplay inventory={toPublicAvailability(catalog.inventory, catalog.warehouseIds)} warehouses={warehouses.filter((warehouse)=>catalog.warehouseIds.includes(warehouse.id))} locale={locale}/></div>
+      {!catalog.id.startsWith("imported-") && <ProductModels catalogId={catalog.id} warehouses={warehouses.filter(w=>catalog.warehouseIds.includes(w.id))} locale={locale}/>}
     </div>
   );
 }
