@@ -6,10 +6,12 @@ import type { Warehouse } from "@/lib/types";
 import type { PublicAvailability } from "@/lib/public-catalog";
 import type { Locale } from "@/i18n/config";
 
-export default function InventoryDisplay({ inventory, warehouses, locale }: {
+export default function InventoryDisplay({ inventory, warehouses, locale, selectedColor, onSelectColor }: {
   inventory: PublicAvailability[]; warehouses: Warehouse[]; locale: Locale;
+  selectedColor?: string; onSelectColor?: (color:string)=>void;
 }) {
-  const [selected, setSelected] = useState(0);
+  const [localSelected, setSelected] = useState(0);
+  const selected = selectedColor === undefined ? localSelected : inventory.findIndex(item=>item.color===selectedColor);
   const ar = locale === "ar";
   const current = inventory[Math.min(selected, inventory.length - 1)];
   return <section className="mb-8 overflow-hidden rounded-[1.75rem] border border-(--color-gold)/20 bg-[linear-gradient(135deg,rgba(198,154,62,.08),transparent_55%)] shadow-[0_24px_80px_rgba(0,0,0,.16)]">
@@ -20,7 +22,7 @@ export default function InventoryDisplay({ inventory, warehouses, locale }: {
           <p className="mt-2 text-xs text-(--color-smoke)">{current ? (ar ? "اختر اللون لمعرفة توفره في المستودعات" : "Select a color to check warehouse availability") : (ar ? "بيانات التوفر قيد التحديث" : "Availability is being updated")}</p>
         </div>
         <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
-          {inventory.map((item, index) => <button type="button" key={`${item.color}-${index}`} aria-pressed={selected === index} onClick={() => setSelected(index)} className={`relative shrink-0 rounded-full border px-4 py-2 text-xs transition ${selected === index ? "border-(--color-gold) bg-(--color-gold) text-(--color-ink)" : "border-(--color-line) bg-(--color-surface)/70 text-(--color-bone) hover:border-(--color-gold)/50"}`}>
+          {inventory.map((item, index) => <button type="button" key={`${item.color}-${index}`} aria-pressed={selected === index} onClick={() => {setSelected(index);onSelectColor?.(item.color);}} className={`relative shrink-0 rounded-full border px-4 py-2 text-xs transition ${selected === index ? "border-(--color-gold) bg-(--color-gold) text-(--color-ink)" : "border-(--color-line) bg-(--color-surface)/70 text-(--color-bone) hover:border-(--color-gold)/50"}`}>
             {selected === index && <Check size={12} className="me-1 inline"/>}{item.color}
           </button>)}
         </div>
