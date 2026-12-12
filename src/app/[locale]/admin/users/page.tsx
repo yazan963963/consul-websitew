@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 const groups:{titleAr:string;titleEn:string;items:Permission[]}[]=[
+  {titleAr:"عملاء الجملة",titleEn:"Wholesale customers",items:["customers.view","customers.manage"]},
   {titleAr:"الرئيسية",titleEn:"Dashboard",items:["dashboard.view"]},
   {titleAr:"الكتالوجات",titleEn:"Catalogs",items:["catalogs.view","catalogs.create","catalogs.edit","catalogs.delete","catalogs.inventory"]},
   {titleAr:"المستودعات",titleEn:"Warehouses",items:["warehouses.view","warehouses.manage"]},
@@ -18,6 +19,7 @@ const groups:{titleAr:string;titleEn:string;items:Permission[]}[]=[
   {titleAr:"المستخدمون",titleEn:"Users",items:["users.view","users.manage"]},
 ];
 const labels:Record<Permission,[string,string]>={
+  "customers.view":["عرض العملاء","View customers"],"customers.manage":["اعتماد وتعليق الحسابات","Approve & suspend"],
   "dashboard.view":["عرض الصفحة","View page"],"catalogs.view":["عرض","View"],"catalogs.create":["إضافة","Create"],"catalogs.edit":["تعديل وترتيب","Edit & sort"],"catalogs.delete":["حذف","Delete"],"catalogs.inventory":["الكميات والألوان","Inventory & colors"],"warehouses.view":["عرض","View"],"warehouses.manage":["إضافة وحذف","Manage"],"categories.view":["عرض","View"],"categories.manage":["إضافة وحذف","Manage"],"settings.view":["عرض","View"],"settings.manage":["تعديل ونشر","Manage"],"users.view":["عرض الفريق","View team"],"users.manage":["إدارة الصلاحيات","Manage access"],
 };
 

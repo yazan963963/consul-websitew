@@ -5,6 +5,7 @@ export const PERMISSIONS = [
   "categories.view", "categories.manage",
   "settings.view", "settings.manage",
   "users.view", "users.manage",
+  "customers.view", "customers.manage",
 ] as const;
 
 export type Permission = typeof PERMISSIONS[number];

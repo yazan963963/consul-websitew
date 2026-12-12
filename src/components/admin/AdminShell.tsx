@@ -27,6 +27,7 @@ export default function AdminShell({children,locale,access}:{children:React.Reac
     ["/warehouses",ar?"المستودعات":"Warehouses",Warehouse,"warehouses.view"],
     ["/categories",ar?"التصنيفات":"Categories",FolderTree,"categories.view"],
     ["/users",ar?"المستخدمون":"Users",Users,"users.view"],
+    ["/customers",ar?"عملاء الجملة":"Wholesale customers",Users,"customers.view"],
     ["/activity",ar?"سجل النشاط":"Activity log",Activity,"dashboard.view"],
     ["/integrations",ar?"تكامل دفترة":"Daftra integration",PlugZap,"settings.view"],
     ["/settings",ar?"الإعدادات":"Settings",Settings,"settings.view"],

@@ -17,6 +17,9 @@ export async function getAdminAccess(): Promise<AdminAccess | null> {
     if (!supabase) return null;
     const { data, error } = await supabase.auth.getUser(token);
     if (error || !data.user) return null;
+    // Customer signup must never inherit staff access from legacy Auth triggers.
+    const customer = await supabase.from("wholesale_customers").select("id").eq("id", data.user.id).maybeSingle();
+    if (customer.error || customer.data) return null;
     const { data: profile } = await supabase.from("profiles").select("role, active, permissions, email, full_name").eq("id", data.user.id).maybeSingle();
     if (!profile || profile.active === false) return null;
     const rawRole=profile?.role;
@@ -52,9 +55,12 @@ export async function signInAdmin(email: string, password: string): Promise<bool
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.session) return false;
   const admin = getSupabaseClient();
-  if (admin) {
+  if (!admin) return false;
+  {
+    const customer = await admin.from("wholesale_customers").select("id").eq("id", data.user.id).maybeSingle();
+    if (customer.error || customer.data) return false;
     const { data: profile } = await admin.from("profiles").select("role, active").eq("id", data.user.id).maybeSingle();
-    if (profile?.active === false || !["owner","admin", "editor", "viewer"].includes(profile?.role ?? "viewer")) return false;
+    if (!profile || profile.active === false || !["owner","admin", "editor", "viewer"].includes(profile.role)) return false;
   }
   const store = await cookies();
   store.set(TOKEN_COOKIE, data.session.access_token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: data.session.expires_in, path: "/" });
