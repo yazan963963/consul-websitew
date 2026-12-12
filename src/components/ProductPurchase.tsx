@@ -1,6 +1,7 @@
 'use client';
 import {useId,useState} from 'react';
 import Link from 'next/link';
+import {formatMoney} from '@/lib/money';
 import {useRouter} from 'next/navigation';
 import {ShoppingBag,Check,Minus,Plus} from 'lucide-react';
 import {readCart,writeCart,validQuantity,productSelection,mergeCartLines,type CartProduct,type CartLine} from '@/lib/cart';
@@ -45,7 +46,8 @@ export default function ProductPurchase({product,locale,inventory,warehouses}:{p
         </div>{invalid&&<p id={fieldId+'-error'} role="alert" className="mt-2 text-xs text-red-400">{ar?'أدخل كمية صحيحة توافق الحد الأدنى والزيادة المحددة.':'Enter a valid quantity matching the minimum and increment.'}</p>}
       </div>;
     })}</div>
-    <p className="mt-3 text-xs leading-6 text-(--color-bone)">{ar?'الحد الأدنى لكل لون '+product.minimum+'، والزيادة كل '+product.step+' وحدة بيع. السعر يُحدد لاحقاً.':'Minimum per color '+product.minimum+'; increments of '+product.step+' selling units. Price to be confirmed.'}</p>
+    <p className="mt-4 text-sm font-medium text-(--color-gold)">{product.unitPriceMinor==null?(ar?'بانتظار تسعير الموديل':'Model price pending'):(ar?'سعر وحدة البيع: ':'Price per selling unit: ')+formatMoney(product.unitPriceMinor,locale)}</p>
+    <p className="mt-3 text-xs leading-6 text-(--color-bone)">{ar?'الحد الأدنى لكل لون '+product.minimum+'، والزيادة كل '+product.step+' وحدة بيع. الضريبة والشحن بتأكيد المبيعات.':'Minimum per color '+product.minimum+'; increments of '+product.step+' selling units. Tax and shipping require sales confirmation.'}</p>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-(--color-line) px-4 py-3 text-sm"><span>{selected} {ar?'ألوان محددة':'colors selected'}</span><span className="font-medium text-(--color-gold)">{valid?(ar?'الإجمالي: '+total+' وحدة بيع':'Total: '+total+' selling units'):selected?(ar?'راجع كميات الألوان المحددة':'Check selected quantities'):(ar?'اختر الألوان المطلوبة':'Select your colors')}</span></div>
     <div className="mt-5 flex flex-wrap gap-3"><button type="button" onClick={()=>add()} disabled={!valid} className="flex items-center gap-2 rounded-lg bg-(--color-gold) px-5 py-3 text-sm font-medium text-(--color-ink) disabled:cursor-not-allowed disabled:opacity-40"><ShoppingBag size={16}/>{ar?'إضافة الألوان إلى السلة':'Add selected colors to cart'}</button><button type="button" onClick={()=>add(true)} disabled={!valid} className="rounded-lg border border-(--color-line) px-5 py-3 text-sm text-(--color-gold) disabled:opacity-40">{ar?'متابعة لإتمام الطلب':'Continue to checkout'}</button><Link href={'/'+locale+'/cart'} className="self-center text-sm underline underline-offset-4">{ar?'عرض السلة':'View cart'}</Link></div>
     <p role={failed?'alert':'status'} className={'mt-3 text-sm '+(failed?'text-red-400':'text-(--color-bone)')}>{message&&<>{!failed&&<Check size={14} className="me-1 inline"/>}{message}</>}</p>

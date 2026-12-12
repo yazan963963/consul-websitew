@@ -8,6 +8,7 @@ import { getProduct, getProducts, type Product } from "./products";
 import { getSupabaseClient } from "./supabase/client";
 import { selectedFiles, uploadFile } from "./uploads";
 import { recordActivity } from "./activity";
+import {parseUnitPrice} from './money';
 
 export async function saveProduct(locale: string, id: string | null, form: FormData) {
   if (locale !== "ar" && locale !== "en") throw new Error("Invalid locale");
@@ -21,6 +22,9 @@ export async function saveProduct(locale: string, id: string | null, form: FormD
   const unit = text("sale_unit");
   const status = text("status");
   const numbers = [whole("pieces_per_unit"), whole("minimum_order"), whole("order_step")];
+  let priceMinor:number|null;
+  try{priceMinor=form.has('unit_price')?parseUnitPrice(text('unit_price')):current?.price_minor??null;}
+  catch{redirect(`${base}?error=price`);}
   if (!catalog || catalog.id.startsWith("imported-") || !text("name_ar") || !text("model_code") ||
       !["piece","set","carton"].includes(unit) || !["draft","published","archived"].includes(status) ||
       numbers.some(n => !Number.isSafeInteger(n) || n < 1 || n > 1000000) ||
@@ -62,7 +66,7 @@ export async function saveProduct(locale: string, id: string | null, form: FormD
   const row = {
     catalog_id:catalog.id, model_code:text("model_code").toUpperCase(), name_ar:text("name_ar"), name_en:text("name_en"),
     description_ar:text("description_ar"), description_en:text("description_en"), sale_unit:unit as Product["sale_unit"],
-    pieces_per_unit:numbers[0], minimum_order:numbers[1], order_step:numbers[2], images, inventory,
+    pieces_per_unit:numbers[0], minimum_order:numbers[1], order_step:numbers[2], price_minor:priceMinor, images, inventory,
     status, updated_at:new Date().toISOString(),
   };
   const client = getSupabaseClient();
@@ -71,6 +75,7 @@ export async function saveProduct(locale: string, id: string | null, form: FormD
   if (result.error) redirect(`${base}?error=save`);
   await recordActivity(id ? "product.updated" : "product.created", "product", id ?? row.model_code);
   revalidatePath(`/${locale}/admin/products`);
+  revalidatePath(`/${locale}/cart`);revalidatePath(`/${locale}/checkout`);
   revalidatePath(`/${locale}/catalog/${catalog.slug}`);
   if (current && current.catalog_id !== catalog.id) {
     const oldCatalog = await getCatalogById(current.catalog_id);

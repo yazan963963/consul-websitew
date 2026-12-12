@@ -6,6 +6,7 @@ export interface Product {
   id: string; catalog_id: string; model_code: string; name_ar: string; name_en: string;
   description_ar: string; description_en: string; sale_unit: "piece" | "set" | "carton";
   pieces_per_unit: number; minimum_order: number; order_step: number;
+  price_minor: number|null;
   images: string[]; inventory: CatalogInventoryItem[];
   status: "draft" | "published" | "archived";
 }

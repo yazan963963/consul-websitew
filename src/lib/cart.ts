@@ -2,6 +2,7 @@ export interface CartLine { productId:string; color:string; quantity:number }
 export interface CartProduct {
   id:string; model:string; nameAr:string; nameEn:string; image:string;
   unit:'piece'|'set'|'carton'; minimum:number; step:number;
+  unitPriceMinor:number|null;
   colors:Array<{name:string;available:boolean}>;
 }
 export const CART_KEY='consul-wholesale-cart-v1';
