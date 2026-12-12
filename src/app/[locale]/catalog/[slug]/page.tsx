@@ -2,10 +2,9 @@ import { toPublicAvailability } from "@/lib/public-catalog";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { Locale } from "@/i18n/config";
-import { localeMeta } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { getCatalogBySlug, getCatalogs, getWarehouses } from "@/lib/data";
-import CatalogViewer from "@/components/CatalogViewer";
+import {getProducts} from '@/lib/products';
 import InventoryDisplay from "@/components/InventoryDisplay";
 import ProductModels from "@/components/ProductModels";
 import ShareMenu from "@/components/ShareMenu";
@@ -44,6 +43,7 @@ export default async function CatalogPage({
   const [dict, catalog, warehouses] = await Promise.all([getDictionary(locale), getCatalogBySlug(slug), getWarehouses()]);
 
   if (!catalog) notFound();
+  const products=/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(catalog.id)?(await getProducts(catalog.id)).filter(product=>product.status==='published'):[];
 
   const name = locale === "ar" ? catalog.nameAr : catalog.nameEn;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -63,9 +63,8 @@ export default async function CatalogPage({
         <ShareMenu url={shareUrl} title={name} pdfUrl={catalog.pdfUrl} dict={dict} />
       </div>
 
-      <CatalogViewer images={catalog.images} dict={dict} dir={localeMeta[locale].dir} />
-      <details className="mt-6 rounded-xl border border-(--color-line) p-4"><summary className="cursor-pointer text-sm text-(--color-bone)">{locale==="ar"?"ألوان المجموعة وتوفرها":"Collection colors & availability"}</summary><div className="mt-4"><InventoryDisplay inventory={toPublicAvailability(catalog.inventory, catalog.warehouseIds)} warehouses={warehouses.filter((warehouse)=>catalog.warehouseIds.includes(warehouse.id))} locale={locale}/></div></details>
-      {!catalog.id.startsWith("imported-") && <ProductModels catalogId={catalog.id} warehouses={warehouses.filter(w=>catalog.warehouseIds.includes(w.id))} locale={locale}/>}
+      <ProductModels products={products} images={catalog.images} warehouses={warehouses.filter(w=>catalog.warehouseIds.includes(w.id))} locale={locale}/>
+      <details className="mx-auto mt-8 max-w-3xl rounded-xl border border-(--color-line) p-4"><summary className="cursor-pointer text-sm text-(--color-bone)">{locale==="ar"?"ألوان المجموعة وتوفرها":"Collection colors & availability"}</summary><div className="mt-4"><InventoryDisplay inventory={toPublicAvailability(catalog.inventory, catalog.warehouseIds)} warehouses={warehouses.filter((warehouse)=>catalog.warehouseIds.includes(warehouse.id))} locale={locale}/></div></details>
     </div>
   );
 }

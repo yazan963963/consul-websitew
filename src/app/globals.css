@@ -171,6 +171,9 @@ html.light .store-button { color:#fff; }
 .checkout-form label { color:var(--color-bone); }
 .checkout-form input,.checkout-form textarea,.checkout-form select { background:var(--color-ink); border-color:var(--color-line); }
 .checkout-notice { border-inline-start:2px solid var(--color-gold); padding:10px 16px; background:var(--color-surface); border-radius:0 6px 6px 0; }
+.storefront-shell #models input[type=number] { appearance:textfield; -moz-appearance:textfield; }
+.storefront-shell #models input[type=number]::-webkit-inner-spin-button,
+.storefront-shell #models input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
 @media (max-width:640px) { .storefront-main { padding-top:112px; } .store-header>div:first-child { font-size:9px; } .collection-card:hover { transform:none; } }
 
 @media print {

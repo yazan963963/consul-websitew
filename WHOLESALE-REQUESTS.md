@@ -46,3 +46,20 @@ pricing implementation, as specifically requested by the user.
 
 The order-list/pagination/print continuation was also implemented without
 running tests, local builds, print simulations or trial orders, per user request.
+
+## Vertical section shopping layout
+
+Section pages render catalog images in their original order as a vertical feed.
+Published, independently managed models show images followed by model/unit price
+and per-color minus/quantity/plus controls. Quantities initially display zero;
+zero means unselected and there are no selection checkboxes. The first plus
+uses the wholesale minimum; subsequent steps follow the model's order increment.
+Decreasing from the minimum resets that color to zero. Unavailable colors have
+no ordering controls. Adding selected colors still preserves independent cart
+lines and the existing re-add/replacement behavior.
+
+Multiple images of one model stay grouped to avoid duplicating its controls.
+Unmapped legacy catalog images remain visible as display-only cards. They are
+not silently converted into invented model/color/price records; ordering them
+requires linking real model records via admin products. No tests, local builds,
+browser interactions or trial orders were run for this layout change.
