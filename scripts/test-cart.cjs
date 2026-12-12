@@ -2,7 +2,14 @@ const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert
 const {test}=require('node:test');
 const mod={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/cart.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(mod,mod.exports);
-const {parseCart,validQuantity}=mod.exports;
+const {parseCart,validQuantity,productSelection,mergeCartLines}=mod.exports;
+const product={id:'p',minimum:2,step:2,colors:[{name:'black',available:true},{name:'gold',available:true},{name:'red',available:false}]};
+test('multiple colors retain distinct quantities',()=>{assert.deepEqual(productSelection(product,{black:'2',gold:'8'}),[{productId:'p',color:'black',quantity:2},{productId:'p',color:'gold',quantity:8}]);});
+test('one invalid selected color rejects the entire batch',()=>{for(const values of [{black:'2',gold:''},{black:'2',gold:'3'},{black:'2',gold:'0'},{black:'2',gold:'-2'},{black:'2',gold:'2.5'}])assert.throws(()=>productSelection(product,values),/quantity/);});
+test('unavailable or unknown colors cannot be ordered',()=>{assert.throws(()=>productSelection(product,{red:'2'}),/unavailable/);assert.throws(()=>productSelection(product,{fake:'2'}),/unavailable/);assert.throws(()=>productSelection(product,{}),/empty/);});
+test('batch addition replaces matching variant only and preserves other cart items',()=>{const old=[{productId:'p',color:'black',quantity:10},{productId:'p',color:'silver',quantity:4},{productId:'other',color:'black',quantity:7}];const merged=mergeCartLines(old,productSelection(product,{black:'2',gold:'8'}));assert.deepEqual(merged,[old[1],old[2],{productId:'p',color:'black',quantity:2},{productId:'p',color:'gold',quantity:8}]);assert.equal(old[0].quantity,10);});
+test('capacity overflow rejects the batch without changing the original cart',()=>{const old=Array.from({length:100},(_,i)=>({productId:'other-'+i,color:'black',quantity:1}));assert.throws(()=>mergeCartLines(old,productSelection(product,{black:'2',gold:'8'})),/capacity/);assert.equal(old.length,100);});
+test('repeated batch addition does not duplicate colors',()=>{const selected=productSelection(product,{black:'2',gold:'8'});assert.deepEqual(mergeCartLines(selected,selected),selected);});
 test('broken storage never prevents opening the cart',()=>{assert.deepEqual(parseCart('broken'),[]);assert.deepEqual(parseCart('{}'),[]);assert.deepEqual(parseCart(null),[]);});
 test('cart rejects negative, fractional and excessive quantities',()=>{assert.deepEqual(parseCart(JSON.stringify([-1,1.2,1000001].map(quantity=>({productId:'p',color:'black',quantity})))),[]);});
 test('cart only retains order selection fields and deduplicates lines',()=>{const item={productId:'p',color:'black',quantity:2,price:0,stock:999};assert.deepEqual(parseCart(JSON.stringify([item,item])),[{productId:'p',color:'black',quantity:2}]);});
