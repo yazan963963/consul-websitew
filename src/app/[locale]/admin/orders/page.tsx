@@ -1,10 +1,9 @@
-import Link from 'next/link';
 import {requirePermission} from '@/lib/auth';
-import {getOrders,orderStatusLabels} from '@/lib/orders';
+import OrdersList from '@/components/OrdersList';
+import type {OrdersSearch} from '@/lib/orders';
 export const dynamic='force-dynamic';
-export default async function AdminOrders({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{status?:string;q?:string}>}){
+export default async function AdminOrders({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<OrdersSearch>}){
   const {locale}=await params;await requirePermission(locale,'orders.view');
-  const ar=locale==='ar',query=await searchParams,orders=await getOrders();
-  const shown=orders.filter(o=>(!query.status||o.status===query.status)&&(!query.q||String(o.number).includes(query.q.trim())));
-  return <div className="mx-auto max-w-6xl"><h1 className="text-3xl font-bold">{ar?'طلبات الجملة':'Wholesale requests'}</h1><p className="mt-3 text-sm text-(--color-smoke)">{ar?'آخر 100 طلب. مراجعة وتسعير ومتابعة؛ لا يعني اكتمال الحالة تحصيل دفعة إلكترونية.':'Latest 100 requests. Review, quote and follow up; completion does not indicate online payment.'}</p><form className="my-6 flex flex-wrap gap-3"><input name="q" defaultValue={query.q} placeholder={ar?'رقم الطلب':'Request number'} className="rounded-xl border border-(--color-line) bg-(--color-ink) p-3"/><select name="status" defaultValue={query.status??''} className="rounded-xl border border-(--color-line) bg-(--color-ink) p-3"><option value="">{ar?'كل الحالات':'All statuses'}</option>{Object.entries(orderStatusLabels).map(([key,label])=><option key={key} value={key}>{label[ar?0:1]}</option>)}</select><button className="rounded-xl bg-(--color-gold) px-5 text-(--color-ink)">{ar?'بحث':'Search'}</button></form><div className="space-y-3">{shown.map(o=><Link key={o.id} href={'/'+locale+'/admin/orders/'+o.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-(--color-line) bg-(--color-surface) p-5"><span>{ar?'طلب رقم ':'Request #'}{o.number}</span><span className="text-(--color-gold)">{orderStatusLabels[o.status][ar?0:1]}</span><span className="text-xs text-(--color-smoke)">{new Date(o.created_at).toLocaleDateString(ar?'ar-SA':'en-GB',{calendar:'gregory',timeZone:'Asia/Riyadh'})}</span></Link>)}{!shown.length&&<p className="py-10 text-center text-(--color-smoke)">{ar?'لا توجد طلبات مطابقة':'No matching requests'}</p>}</div></div>;
+  const search=await searchParams,ar=locale==='ar';
+  return <div className="mx-auto max-w-6xl"><h1 className="text-3xl font-bold">{ar?'طلبات الجملة':'Wholesale requests'}</h1><p className="mt-3 text-sm leading-7 text-(--color-smoke)">{ar?'بحث ومتابعة لجميع الطلبات، مع إجمالي المنتجات المحفوظ وقت الإرسال. اكتمال الحالة لا يعني تحصيل دفعة إلكترونية.':'Search and follow up all requests, with product subtotals saved at submission. Completion does not indicate online payment.'}</p><OrdersList locale={locale} search={search} admin/></div>;
 }

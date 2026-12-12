@@ -19,9 +19,14 @@ may be cancelled. Quoted means sales has sent a quotation separately, not that
 this application has generated or emailed a priced quote. Completed does not
 indicate online payment. State changes use an expected-state comparison.
 
-Lists currently show the latest 100 requests. Historical pagination, signed
-quotations, finalized tax/shipping totals, shipment tracking and payment integration
-remain future work and need their own business rules and providers.
+Request lists now use database pagination (25 per page), exact request-number
+search, status and Riyadh-date filters, with saved product subtotals. Customer
+ownership constraints are applied before filtering and pagination. Request
+detail pages include a print/save-as-PDF button and a print layout labelled as
+a review/quotation request, not a tax invoice. Printing is user-initiated; no
+files are automatically generated or uploaded. Signed quotations, finalized
+tax/shipping totals, shipment tracking and payment integration remain future
+work and need their own business rules and providers.
 
 Per the user's request, no tests, build, browser purchase simulation or real
 order submission were run for this implementation. Deployment providers may
@@ -38,3 +43,6 @@ original prices, including unpriced legacy requests.
 
 No tests, local builds, sample price changes or trial orders were run for the
 pricing implementation, as specifically requested by the user.
+
+The order-list/pagination/print continuation was also implemented without
+running tests, local builds, print simulations or trial orders, per user request.

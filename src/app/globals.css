@@ -172,3 +172,29 @@ html.light .store-button { color:#fff; }
 .checkout-form input,.checkout-form textarea,.checkout-form select { background:var(--color-ink); border-color:var(--color-line); }
 .checkout-notice { border-inline-start:2px solid var(--color-gold); padding:10px 16px; background:var(--color-surface); border-radius:0 6px 6px 0; }
 @media (max-width:640px) { .storefront-main { padding-top:112px; } .store-header>div:first-child { font-size:9px; } .collection-card:hover { transform:none; } }
+
+@media print {
+  @page { size:A4; margin:14mm; }
+  body:has(.order-print) { background:#fff !important; color:#111 !important; }
+  body:has(.order-print) header,
+  body:has(.order-print) footer,
+  body:has(.order-print) aside,
+  body:has(.order-print) nav,
+  body:has(.order-print) form,
+  body:has(.order-print) .order-no-print,
+  body:has(.order-print) iframe { display:none !important; }
+  body:has(.order-print) *:has(.order-print) {
+    margin:0 !important; padding:0 !important; min-height:0 !important;
+    max-width:none !important; width:auto !important; border:0 !important;
+    background:#fff !important; box-shadow:none !important;
+  }
+  .order-print, .order-print * {
+    color:#111 !important; background:#fff !important;
+    box-shadow:none !important; text-shadow:none !important;
+  }
+  .order-print { width:100%; font-size:11pt; }
+  .order-print article, .order-print dl>div { break-inside:avoid; }
+  .order-print h1 { font-size:22pt; }
+  .order-print h2 { break-after:avoid; }
+  .order-print section, .order-print article { border-color:#ccc !important; }
+}
