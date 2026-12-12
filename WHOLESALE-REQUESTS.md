@@ -63,3 +63,11 @@ Unmapped legacy catalog images remain visible as display-only cards. They are
 not silently converted into invented model/color/price records; ordering them
 requires linking real model records via admin products. No tests, local builds,
 browser interactions or trial orders were run for this layout change.
+
+Unmapped image cards now have deterministic pseudo-random demo colors (4–6
+per image) and independent zero-based quantity counters, per user request.
+They are explicitly labelled as presentation-only: not actual colors or stock.
+The demo controls never write products, stock, cart storage or orders. Their
+add-to-cart control is disabled, with an additional early return in its handler.
+Real model colors, prices and availability remain unchanged. No demo prices or
+inventory quantities were fabricated. No tests or trial interactions were run.
