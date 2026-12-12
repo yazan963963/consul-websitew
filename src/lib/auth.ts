@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSupabaseAuthClient, getSupabaseClient } from "./supabase/client";
@@ -8,7 +9,8 @@ const COOKIE_NAME = "consul-admin";
 const TOKEN_COOKIE = "consul-access-token";
 export type AdminAccess={role:AdminRole;permissions:Permission[];userId:string;email:string;fullName:string};
 
-export async function getAdminAccess(): Promise<AdminAccess | null> {
+// React cache is scoped to one server render, never shared between users.
+export const getAdminAccess = cache(async (): Promise<AdminAccess | null> => {
   try {
     const store = await cookies();
     const token = store.get(TOKEN_COOKIE)?.value;
@@ -18,10 +20,13 @@ export async function getAdminAccess(): Promise<AdminAccess | null> {
     const { data, error } = await supabase.auth.getUser(token);
     if (error || !data.user) return null;
     // Customer signup must never inherit staff access from legacy Auth triggers.
-    const customer = await supabase.from("wholesale_customers").select("id").eq("id", data.user.id).maybeSingle();
+    const [customer,staff] = await Promise.all([
+      supabase.from("wholesale_customers").select("id").eq("id", data.user.id).maybeSingle(),
+      supabase.from("profiles").select("role, active, permissions, email, full_name").eq("id", data.user.id).maybeSingle(),
+    ]);
     if (customer.error || customer.data) return null;
-    const { data: profile } = await supabase.from("profiles").select("role, active, permissions, email, full_name").eq("id", data.user.id).maybeSingle();
-    if (!profile || profile.active === false) return null;
+    const profile=staff.data;
+    if (staff.error || !profile || profile.active === false) return null;
     const rawRole=profile?.role;
     const role = (["owner","admin","editor","viewer"].includes(rawRole)?rawRole:"viewer") as AdminRole;
     return {
@@ -35,7 +40,7 @@ export async function getAdminAccess(): Promise<AdminAccess | null> {
     console.error("Unable to resolve admin access", error);
     return null;
   }
-}
+});
 
 export async function getAdminRole(){return (await getAdminAccess())?.role??null}
 

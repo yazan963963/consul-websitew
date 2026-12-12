@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 
 /**
  * Full-viewport splash shown once per session. Draws the three
@@ -10,11 +11,13 @@ import Image from "next/image";
  * Skips itself if the tab was already visited this session.
  */
 export default function SplashScreen() {
+  const admin = usePathname().split('/')[2] === 'admin';
   const [visible, setVisible] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    if (admin) { setVisible(false); return; }
     const seen = sessionStorage.getItem("consul-splash-seen");
     if (!seen) {
       setVisible(true);
@@ -22,9 +25,9 @@ export default function SplashScreen() {
       const t = setTimeout(() => setVisible(false), 2200);
       return () => clearTimeout(t);
     }
-  }, []);
+  }, [admin]);
 
-  if (!mounted) return null;
+  if (!mounted || admin) return null;
 
   return (
     <AnimatePresence>

@@ -18,11 +18,17 @@ export async function registerCustomer(locale:string,form:FormData){
   const fields=Object.fromEntries(['business_name','contact_name','phone','city'].map(key=>[key,String(form.get(key)??'').trim()]));
   if(!validEmail(email)||password.length<12||password.length>128||password!==String(form.get('confirmation')??'')||form.get('previewConsent')!=='on'||
     fields.business_name.length<2||fields.business_name.length>160||fields.contact_name.length<2||fields.contact_name.length>160||fields.city.length<2||fields.city.length>120||!/^\+?[0-9 ()-]{7,25}$/.test(fields.phone))redirect(`${path}/register?error=invalid`);
-  const client=getSupabaseAuthClient();if(!client)redirect(`${path}/register?error=service`);
+  const client=getSupabaseAuthClient(),db=getSupabaseClient();if(!client||!db)redirect(`${path}/register?error=service`);
   const siteUrl=process.env.NEXT_PUBLIC_SITE_URL;
   if(!siteUrl)redirect(`${path}/register?error=service`);
   const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:`${siteUrl}${path}/login?confirmed=1`,data:{account_type:'wholesale_customer',...fields}}});
-  if(error){const reason=error.status===429?'rate':'service';redirect(`${path}/register?error=${reason}`);}
+  if(error){console.error('Customer registration rejected',{code:error.code,status:error.status});const reason=error.status===429?'rate':'account';redirect(`${path}/register?error=${reason}`);}
+  // Supabase may deliberately return a decoy success for an existing email.
+  // Only announce receipt after verifying the trigger actually stored the row.
+  if(!data.user?.id)redirect(`${path}/register?error=account`);
+  const saved=await db.from('wholesale_customers').select('id').eq('id',data.user.id).maybeSingle();
+  if(saved.error){console.error('Customer registration persistence check failed',{code:saved.error.code});redirect(`${path}/register?error=service`);}
+  if(!saved.data)redirect(`${path}/register?error=account`);
   // With confirmations disabled by the provider, the account still needs manual
   // business approval. No customer is ever placed in the admin profiles table.
   if(data.session&&data.user?.email_confirmed_at){await setSession(data.session.access_token,data.session.expires_in);redirect(`${path}?registered=1`);}

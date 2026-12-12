@@ -1,9 +1,9 @@
 const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict');
 const {test}=require('node:test');
-function setup({login,reviewDenied=false}={}){
+function setup({login,reviewDenied=false,signupUser={id:'customer'},savedCustomer={id:'customer'},savedError=null,signupError=null}={}){
   const calls={signup:[],cookies:[],updates:[],logout:[]};
-  const auth={auth:{signUp:async body=>{calls.signup.push(body);return {data:{session:null,user:null},error:null};},signInWithPassword:async()=>login??{data:{session:null},error:{message:'invalid'}}}};
-  const db={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{id:'customer'},error:null})})}),update:body=>{calls.updates.push(body);return {eq:()=>({select:()=>({single:async()=>({data:{id:'customer'},error:null})})})};}})};
+  const auth={auth:{signUp:async body=>{calls.signup.push(body);return {data:{session:null,user:signupUser},error:signupError};},signInWithPassword:async()=>login??{data:{session:null},error:{message:'invalid'}}}};
+  const db={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:savedCustomer,error:savedError})})}),update:body=>{calls.updates.push(body);return {eq:()=>({select:()=>({single:async()=>({data:{id:'customer'},error:null})})})};}})};
   const deps={
     'next/headers':{cookies:async()=>({set:(...args)=>calls.cookies.push(args),delete:name=>calls.logout.push(name)})},
     'next/navigation':{redirect:url=>{throw new Error(`REDIRECT:${url}`);}},'next/cache':{revalidatePath:()=>{}},
@@ -22,3 +22,6 @@ test('unconfirmed email cannot create customer session',async()=>{const s=setup(
 test('review requires permission before any database mutation',async()=>{const s=setup({reviewDenied:true});await assert.rejects(s.reviewCustomer('ar','00000000-0000-0000-0000-000000000000',form()),/FORBIDDEN/);assert.equal(s.calls.updates.length,0);});
 test('sign out deletes only customer cookie',async()=>{const s=setup();await assert.rejects(s.logoutCustomer('en'),/en\/account\/login/);assert.deepEqual(s.calls.logout,['consul-customer-token']);});
 test('invalid locale is rejected before authentication',async()=>{const s=setup();await assert.rejects(s.registerCustomer('../admin',form()),/Invalid locale/);assert.equal(s.calls.signup.length,0);});
+test('provider success with no customer record must not announce success',async()=>{const before=process.env.NEXT_PUBLIC_SITE_URL;process.env.NEXT_PUBLIC_SITE_URL='https://example.test';try{const s=setup({savedCustomer:null});await assert.rejects(s.registerCustomer('ar',form()),/register\?error=account/);assert.equal(s.calls.cookies.length,0);}finally{if(before===undefined)delete process.env.NEXT_PUBLIC_SITE_URL;else process.env.NEXT_PUBLIC_SITE_URL=before;}});
+test('decoy response with no auth user must not announce success',async()=>{const before=process.env.NEXT_PUBLIC_SITE_URL;process.env.NEXT_PUBLIC_SITE_URL='https://example.test';try{const s=setup({signupUser:null});await assert.rejects(s.registerCustomer('ar',form()),/register\?error=account/);}finally{if(before===undefined)delete process.env.NEXT_PUBLIC_SITE_URL;else process.env.NEXT_PUBLIC_SITE_URL=before;}});
+test('persistence error must not announce success',async()=>{const before=process.env.NEXT_PUBLIC_SITE_URL;process.env.NEXT_PUBLIC_SITE_URL='https://example.test';try{const s=setup({savedError:{code:'test-db-error'}});await assert.rejects(s.registerCustomer('ar',form()),/register\?error=service/);assert.equal(s.calls.cookies.length,0);}finally{if(before===undefined)delete process.env.NEXT_PUBLIC_SITE_URL;else process.env.NEXT_PUBLIC_SITE_URL=before;}});
