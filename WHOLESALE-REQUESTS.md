@@ -1,0 +1,25 @@
+# Wholesale request workflow
+
+Implemented: customer-owned requests, admin status workflow and permissions,
+server-side product/variant/quantity validation, immutable item snapshots,
+atomic persistence and per-customer idempotency keys. Pricing, tax, shipping,
+payment collection and inventory reservation are deliberately not implemented.
+These records are quotation/review requests, not confirmed paid purchases.
+
+Apply `src/lib/supabase/migrations/20261212_wholesale_orders.sql` before publishing.
+Only the service role may access the orders table or execute submission RPC.
+Customer pages always filter by the authenticated customer ID; administrative
+pages require orders.view, and status changes require orders.manage.
+
+Lifecycle: pending -> reviewing -> quoted -> completed. Pending/reviewing/quoted
+may be cancelled. Quoted means sales has sent a quotation separately, not that
+this application has generated or emailed a priced quote. Completed does not
+indicate online payment. State changes use an expected-state comparison.
+
+Lists currently show the latest 100 requests. Historical pagination, signed
+quotations, real checkout pricing, shipment tracking and payment integration
+remain future work and need their own business rules and providers.
+
+Per the user's request, no tests, build, browser purchase simulation or real
+order submission were run for this implementation. Deployment providers may
+perform their own automatic build when a commit is pushed.

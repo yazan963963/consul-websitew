@@ -1,0 +1,3 @@
+'use client';
+import {usePathname} from 'next/navigation';
+export default function OrdersError({reset}:{reset:()=>void}){const ar=usePathname().startsWith('/ar');return <div role="alert" className="rounded-xl border border-(--color-line) p-6"><h1 className="text-xl">{ar?'خدمة الطلبات غير متاحة مؤقتاً':'Orders temporarily unavailable'}</h1><p className="my-4 text-sm text-(--color-smoke)">{ar?'لم تُحذف بيانات الطلبات. أعد المحاولة لاحقاً.':'Please try again shortly.'}</p><button onClick={reset} className="rounded-lg border border-(--color-gold) px-4 py-2">{ar?'إعادة المحاولة':'Retry'}</button></div>;}
