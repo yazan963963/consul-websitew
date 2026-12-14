@@ -149,10 +149,16 @@ html.light {
 }
 
 /* Shared storefront language: clear imagery, measured gold, quiet surfaces. */
-.storefront-shell { --color-gold: #d2b17a; --color-gold-bright: #e4c99b; --color-gold-deep: #a47c42; --color-ink:#111512; --color-surface:#1a1f1b; --color-surface-2:#242b25; --color-line:#323a32; --color-ivory:#f3f1e9; --color-bone:#c5c7bb; --color-smoke:#a2aa9e; min-height:100svh; background:var(--color-ink); color:var(--color-ivory); }
-html.light .storefront-shell { --color-ink:#f7f6f1; --color-surface:#fff; --color-surface-2:#efeee6; --color-line:#dedfd5; --color-ivory:#202a23; --color-bone:#505b50; --color-smoke:#677363; --color-gold:#8c642a; --color-gold-bright:#a77c3b; }
+.storefront-shell { --color-gold:#d2b17a; --color-gold-bright:#e4c99b; --color-gold-deep:#a47c42; --color-ink:#0b0c0e; --color-surface:#131517; --color-surface-2:#1d2023; --color-line:#2b2e31; --color-ivory:#f4f1e9; --color-bone:#c7c5be; --color-smoke:#a4a6a6; min-height:100svh; padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)); background:var(--color-ink); color:var(--color-ivory); }
+html.light .storefront-shell { --color-ink:#f7f6f2; --color-surface:#fff; --color-surface-2:#efeee8; --color-line:#deddd6; --color-ivory:#242522; --color-bone:#53554e; --color-smoke:#6c7069; --color-gold:#886127; --color-gold-bright:#a77c3b; }
 .store-header { position:fixed; inset:0 0 auto; z-index:50; background:var(--color-ink); border-bottom:1px solid var(--color-line); }
 .storefront-main { padding-top:112px; }
+.store-hero { background:radial-gradient(ellipse at 84% 30%,#b59a6220,transparent 55%),var(--color-ink); }
+.store-hero-orbit { box-shadow:0 0 0 70px #b59a6204,0 0 0 140px #b59a6203; }
+.store-bottom-nav { min-height:76px; padding-bottom:calc(8px + env(safe-area-inset-bottom,0px)); box-shadow:0 -8px 32px #00000010; }
+.warehouse-editorial { transition:border-color .2s; }
+.warehouse-editorial:hover { border-color:color-mix(in srgb,var(--color-gold) 45%,transparent); }
+@media (min-width:1024px) { .storefront-shell { padding-bottom:0; } }
 .collection-hero { background:radial-gradient(ellipse at 15% 50%, rgba(168,143,86,.09),transparent 65%); }
 .section-kicker { display:flex; align-items:center; gap:12px; font-family:var(--font-body); font-size:10px; font-weight:500; letter-spacing:.22em; color:var(--color-gold); }
 .collection-feature { overflow:hidden; border:1px solid var(--color-line); border-radius:20px; background:var(--color-surface); box-shadow:0 22px 64px #00000012; }

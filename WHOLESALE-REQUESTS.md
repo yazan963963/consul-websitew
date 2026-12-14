@@ -110,3 +110,23 @@ hidden so unsaved per-color quantities are retained when filters change.
 
 No tests, local builds, product edits, browser trials or trial orders were run
 for these additions, as requested. Deployment builds are provider-managed.
+
+## Public storefront design refresh
+
+The customer-facing homepage now combines an editorial black/champagne-gold
+hero with uncropped catalog images, actual catalog/image/location counts,
+direct warehouse links, a searchable collection browser and account/cart/request
+shortcuts. Warehouse cards and catalog cards were redesigned with captions
+outside images. Home and catalog-library filters support actual warehouse
+assignments, Arabic-normalized search, company/name/update sorting, grid/list
+views and 12-collection pages. Existing category records remain unchanged.
+
+The storefront has a mobile bottom navigation (home, collections, cart,
+warehouses, account) and a simplified responsive header. Cart badges share the
+existing storage event mechanism. Safe-area spacing prevents the bottom bar
+from covering page content. The public palette was updated without changing
+the admin palette; existing logo, contact/social settings and theme support
+remain in use. No new animation library or product imagery was introduced.
+
+No tests, local builds, visual browser checks or trial orders were performed
+for this storefront work, in accordance with the user's standing instruction.
