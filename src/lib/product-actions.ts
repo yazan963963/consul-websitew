@@ -14,6 +14,15 @@ export async function saveProduct(locale: string, id: string | null, form: FormD
   if (locale !== "ar" && locale !== "en") throw new Error("Invalid locale");
   const access = await requirePermission(locale, id ? "catalogs.edit" : "catalogs.create");
   const base = `/${locale}/admin/products/${id ?? "new"}`;
+  const failure=(error:string)=>{
+    const query=new URLSearchParams({error});
+    if(!id){
+      query.set('catalog',String(form.get('catalog_id')??''));
+      const image=String(form.get('source_image')??'');
+      if(image&&image.length<=2048)query.set('image',image);
+    }
+    return base+'?'+query.toString();
+  };
   const current = id ? await getProduct(id) : null;
   if (id && !current) redirect(`/${locale}/admin/products`);
   const text = (key: string) => String(form.get(key) ?? "").trim();
@@ -24,11 +33,11 @@ export async function saveProduct(locale: string, id: string | null, form: FormD
   const numbers = [whole("pieces_per_unit"), whole("minimum_order"), whole("order_step")];
   let priceMinor:number|null;
   try{priceMinor=form.has('unit_price')?parseUnitPrice(text('unit_price')):current?.price_minor??null;}
-  catch{redirect(`${base}?error=price`);}
+  catch{redirect(failure('price'));}
   if (!catalog || catalog.id.startsWith("imported-") || !text("name_ar") || !text("model_code") ||
       !["piece","set","carton"].includes(unit) || !["draft","published","archived"].includes(status) ||
       numbers.some(n => !Number.isSafeInteger(n) || n < 1 || n > 1000000) ||
-      (unit === "piece" && numbers[0] !== 1)) redirect(`${base}?error=invalid`);
+      (unit === "piece" && numbers[0] !== 1)) redirect(failure('invalid'));
 
   let inventory = current?.inventory ?? [];
   if (access.permissions.includes("catalogs.inventory")) {
@@ -46,22 +55,22 @@ export async function saveProduct(locale: string, id: string | null, form: FormD
         return { color:item.color.trim(), sku:String(item.sku ?? "").trim().toUpperCase(), barcode:String(item.barcode ?? "").trim(), quantities };
       });
       if (new Set(inventory.map(v => v.color.toLowerCase())).size !== inventory.length) throw new Error();
-    } catch { redirect(`${base}?error=invalid`); }
+    } catch { redirect(failure('invalid')); }
   } else if (current && current.catalog_id !== catalog.id) {
     // Moving an existing product changes its warehouse inventory scope.
-    redirect(`${base}?error=inventory`);
+    redirect(failure('inventory'));
   }
   const others = (await getProducts()).filter(p => p.id !== id);
   const codes = inventory.flatMap(v => v.sku ? [v.sku] : []);
   const barcodes = inventory.flatMap(v => v.barcode ? [v.barcode] : []);
   if (new Set(codes).size !== codes.length || new Set(barcodes).size !== barcodes.length ||
-    others.some(p => p.model_code.toUpperCase() === text("model_code").toUpperCase() || p.inventory.some(v => (v.sku && codes.includes(v.sku)) || (v.barcode && barcodes.includes(v.barcode))))) redirect(`${base}?error=duplicate`);
+    others.some(p => p.model_code.toUpperCase() === text("model_code").toUpperCase() || p.inventory.some(v => (v.sku && codes.includes(v.sku)) || (v.barcode && barcodes.includes(v.barcode))))) redirect(failure('duplicate'));
 
   const files = selectedFiles(form, "images");
   const allowedImages = new Set([...(current?.images ?? []), ...catalog.images.map(i => i.url)]);
   const existing = form.getAll("existing_images").map(String);
-  if (existing.some(url => !allowedImages.has(url))) redirect(`${base}?error=invalid`);
-  if (status === "published" && (!inventory.length || inventory.some(v => !v.sku) || (!files.length && !existing.length))) redirect(`${base}?error=publish`);
+  if (existing.some(url => !allowedImages.has(url))) redirect(failure('invalid'));
+  if (status === "published" && (!inventory.length || inventory.some(v => !v.sku) || (!files.length && !existing.length))) redirect(failure('publish'));
   const images = files.length ? await Promise.all(files.map(file => uploadFile(file,"image"))) : existing;
   const row = {
     catalog_id:catalog.id, model_code:text("model_code").toUpperCase(), name_ar:text("name_ar"), name_en:text("name_en"),
@@ -72,14 +81,16 @@ export async function saveProduct(locale: string, id: string | null, form: FormD
   const client = getSupabaseClient();
   if (!client) throw new Error("Product database is not configured");
   const result = id ? await client.from("products").update(row).eq("id",id) : await client.from("products").insert(row);
-  if (result.error) redirect(`${base}?error=save`);
+  if (result.error) redirect(failure('save'));
   await recordActivity(id ? "product.updated" : "product.created", "product", id ?? row.model_code);
   revalidatePath(`/${locale}/admin/products`);
+  revalidatePath(`/${locale}/admin/products/link-images`);
   revalidatePath(`/${locale}/cart`);revalidatePath(`/${locale}/checkout`);
   revalidatePath(`/${locale}/catalog/${catalog.slug}`);
   if (current && current.catalog_id !== catalog.id) {
     const oldCatalog = await getCatalogById(current.catalog_id);
     if (oldCatalog) revalidatePath(`/${locale}/catalog/${oldCatalog.slug}`);
   }
+  if(text('after_save')==='images')redirect(`/${locale}/admin/products/link-images?`+new URLSearchParams({catalog:catalog.id,saved:'1',state:'needs'}));
   redirect(`/${locale}/admin/products?saved=1`);
 }

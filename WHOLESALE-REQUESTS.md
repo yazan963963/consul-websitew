@@ -71,3 +71,23 @@ The demo controls never write products, stock, cart storage or orders. Their
 add-to-cart control is disabled, with an additional early return in its handler.
 Real model colors, prices and availability remain unchanged. No demo prices or
 inventory quantities were fabricated. No tests or trial interactions were run.
+
+## Preparing real models from section images
+
+The protected admin route `/[locale]/admin/products/link-images` lists section
+images and their model associations with warehouse/catalog/link-status filters,
+metadata/model-code search, counts and 24-image pages. Image linkage reads only
+model IDs, catalog IDs, codes, statuses and URLs, in batches; it does not need
+private inventory or descriptions. Existing draft/published/archived models are
+shown with edit links according to permissions. Creating a model still requires
+catalogs.create, and editing requires catalogs.edit.
+
+The create link opens the existing product editor with a catalog-validated image
+preselected. It does not infer model names, SKUs, colors, prices or stock and
+does not save anything until the user submits the form. New models remain
+draft by default. After saving from this workflow, the user returns to that
+catalog's image preparation list. Error redirects preserve the catalog/image
+context. Existing model data and random presentation colors are unchanged.
+
+No tests, local builds, browser trials, sample products or stock writes were
+performed for this continuation, in accordance with the user's instruction.

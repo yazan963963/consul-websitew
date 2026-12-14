@@ -11,6 +11,17 @@ export interface Product {
   status: "draft" | "published" | "archived";
 }
 
+export async function getProductImageLinks(){
+  const client=getSupabaseClient();if(!client)throw Error('Product database is not configured');
+  const products:Pick<Product,'id'|'catalog_id'|'model_code'|'status'|'images'>[]=[];
+  for(let offset=0;;offset+=500){
+    const {data,error}=await client.from('products').select('id,catalog_id,model_code,status,images').order('id').range(offset,offset+499);
+    if(error)throw Error('Unable to load model image links');
+    products.push(...(data??[]));if(!data||data.length<500)break;
+  }
+  return products;
+}
+
 export async function getProducts(catalogId?: string): Promise<Product[]> {
   const client = getSupabaseClient();
   if (!client) throw new Error("Product database is not configured");
