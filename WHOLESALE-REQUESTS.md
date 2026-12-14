@@ -91,3 +91,22 @@ context. Existing model data and random presentation colors are unchanged.
 
 No tests, local builds, browser trials, sample products or stock writes were
 performed for this continuation, in accordance with the user's instruction.
+
+## Product management and section browsing
+
+The admin products workspace now has model/photo cards, counts, name/code/section
+search, warehouse/catalog/status/pricing filters, price/code sorting and 24-model
+pages. Its product summary query is paged in batches of 500 and excludes stock
+JSON and long descriptions. Quick price/status editing requires catalogs.edit
+on every submission, keeps all other fields unchanged, validates publish
+prerequisites and uses optimistic comparisons to reject concurrent changes.
+Archiving hides the model without deleting historical request snapshots.
+
+Public section pages have a sticky name/code search and filters for real models
+or available-to-order models. Availability is a boolean computed server-side;
+stock quantities are not passed to the browser. Random presentation-only image
+cards are excluded from orderable-only results. Filtered cards stay mounted but
+hidden so unsaved per-color quantities are retained when filters change.
+
+No tests, local builds, product edits, browser trials or trial orders were run
+for these additions, as requested. Deployment builds are provider-managed.

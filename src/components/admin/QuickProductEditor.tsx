@@ -1,0 +1,12 @@
+'use client';
+import {useActionState,useEffect} from 'react';
+import {useRouter} from 'next/navigation';
+import {quickUpdateProduct,type QuickProductState} from '@/lib/product-quick-actions';
+import {priceInput} from '@/lib/money';
+export default function QuickProductEditor({locale,id,price,status}:{locale:string;id:string;price:number|null;status:string}){
+  const ar=locale==='ar',router=useRouter();
+  const [state,action,pending]=useActionState<QuickProductState,FormData>(quickUpdateProduct.bind(null,locale,id),{});
+  useEffect(()=>{if(state.success)router.refresh();},[state,router]);
+  const input='mt-2 w-full rounded-lg border border-(--color-line) bg-(--color-ink) px-3 py-2 text-sm';
+  return <details className="mt-4 border-t border-(--color-line) pt-3"><summary className="cursor-pointer text-xs text-(--color-gold)">{ar?'تعديل سريع للسعر والحالة':'Quick price & status edit'}</summary><form action={action} className="mt-3 space-y-3"><input type="hidden" name="expected_price" value={price??''}/><input type="hidden" name="expected_status" value={status}/><div className="grid gap-3 sm:grid-cols-2"><label className="text-xs text-(--color-bone)">{ar?'سعر وحدة البيع (ر.س)':'Unit price (SAR)'}<input key={String(price)} type="number" name="unit_price" min="0.01" max="100000" step="0.01" inputMode="decimal" defaultValue={priceInput(price)} disabled={pending} className={input}/></label><label className="text-xs text-(--color-bone)">{ar?'حالة الموديل':'Model status'}<select key={status} name="status" defaultValue={status} disabled={pending} className={input}><option value="draft">{ar?'مسودة':'Draft'}</option><option value="published">{ar?'منشور':'Published'}</option><option value="archived">{ar?'مؤرشف — مخفي عن العملاء':'Archived — hidden from customers'}</option></select></label></div><p className="text-[11px] leading-6 text-(--color-smoke)">{ar?'السعر الفارغ يعني بانتظار التسعير. الأرشفة تخفي الموديل ولا تحذف طلباته السابقة. لا تتغيّر الألوان أو كميات المخزون من هنا.':'Blank means awaiting pricing. Archiving hides the model and preserves past requests. Colors and inventory are not changed here.'}</p><button disabled={pending} className="rounded-lg bg-(--color-gold) px-4 py-2 text-xs font-medium text-(--color-ink) disabled:opacity-40">{pending?(ar?'جارٍ الحفظ…':'Saving…'):(ar?'حفظ التعديل':'Save changes')}</button>{state.error&&<p role="alert" className="text-xs leading-6 text-red-400">{state.error}</p>}{state.success&&<p role="status" className="text-xs text-emerald-400">{state.success}</p>}</form></details>;
+}

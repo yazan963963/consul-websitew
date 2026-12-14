@@ -1,0 +1,15 @@
+'use client';
+import {useId,useState,type ReactNode} from 'react';
+import {Search,X} from 'lucide-react';
+import {searchText} from '@/lib/search-text';
+export interface SectionEntry {id:string;search:string;available:boolean;preview:boolean;content:ReactNode}
+export default function ProductSectionBrowser({entries,locale}:{entries:SectionEntry[];locale:string}){
+  const ar=locale==='ar',id=useId(),[query,setQuery]=useState(''),[scope,setScope]=useState('all');
+  const needle=searchText(query);
+  const matches=(entry:SectionEntry)=>(!needle||searchText(entry.search).includes(needle))&&(scope==='all'||scope==='available'&&!entry.preview&&entry.available||scope==='models'&&!entry.preview);
+  const count=entries.filter(matches).length;
+  return <section id="models" className="mx-auto mt-8 max-w-3xl space-y-7 scroll-mt-36"><div className="sticky top-28 z-20 rounded-xl border border-(--color-line) bg-(--color-ink) p-3 shadow-sm"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-medium">{ar?'منتجات القسم':'Section products'}</h2><p className="text-xs text-(--color-bone)" role="status">{ar?count+' من '+entries.length:count+' of '+entries.length}</p></div><div className="flex flex-wrap gap-2"><label htmlFor={id} className="relative min-w-0 flex-1"><span className="sr-only">{ar?'ابحث باسم أو كود الموديل':'Search model name or code'}</span><Search size={16} className="pointer-events-none absolute start-3 top-3.5 text-(--color-smoke)"/><input id={id} type="search" maxLength={160} value={query} onChange={event=>setQuery(event.target.value)} placeholder={ar?'اسم الموديل أو الكود…':'Model name or code…'} className="w-full rounded-lg border border-(--color-line) bg-(--color-surface) py-2.5 pe-3 ps-9 text-sm outline-none focus:border-(--color-gold)"/></label><select aria-label={ar?'نوع العرض':'Show selections'} value={scope} onChange={e=>setScope(e.target.value)} className="max-w-full rounded-lg border border-(--color-line) bg-(--color-surface) px-3 py-2 text-xs"><option value="all">{ar?'كل الصور والموديلات':'All images & models'}</option><option value="models">{ar?'الموديلات الفعلية فقط':'Real models only'}</option><option value="available">{ar?'المتاح للطلب فقط':'Available to order only'}</option></select>{(query||scope!=='all')&&<button type="button" aria-label={ar?'مسح الفلاتر':'Clear filters'} onClick={()=>{setQuery('');setScope('all');}} className="rounded-lg border border-(--color-line) p-3"><X size={16}/></button>}</div></div>
+    {entries.map(entry=><div key={entry.id} hidden={!matches(entry)}>{entry.content}</div>)}
+    {count===0&&<div className="rounded-2xl border border-dashed border-(--color-line) p-8 text-center"><p className="text-sm text-(--color-bone)">{ar?'ما في منتجات مطابقة لهالبحث.':'No products match this search.'}</p><button type="button" onClick={()=>{setQuery('');setScope('all');}} className="mt-4 text-sm text-(--color-gold) underline">{ar?'عرض كل منتجات القسم':'Show all section products'}</button></div>}
+  </section>;
+}

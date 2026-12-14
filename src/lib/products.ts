@@ -7,8 +7,21 @@ export interface Product {
   description_ar: string; description_en: string; sale_unit: "piece" | "set" | "carton";
   pieces_per_unit: number; minimum_order: number; order_step: number;
   price_minor: number|null;
+  updated_at?:string;
   images: string[]; inventory: CatalogInventoryItem[];
   status: "draft" | "published" | "archived";
+}
+
+export type ManagedProduct=Pick<Product,'id'|'catalog_id'|'model_code'|'name_ar'|'name_en'|'status'|'sale_unit'|'pieces_per_unit'|'minimum_order'|'order_step'|'images'|'price_minor'>;
+export async function getManagedProducts(){
+  const client=getSupabaseClient();if(!client)throw Error('Product database is not configured');
+  const rows:ManagedProduct[]=[];
+  for(let offset=0;;offset+=500){
+    const {data,error}=await client.from('products').select('id,catalog_id,model_code,name_ar,name_en,status,sale_unit,pieces_per_unit,minimum_order,order_step,images,price_minor').order('created_at',{ascending:false}).order('id').range(offset,offset+499);
+    if(error)throw Error('Unable to load product management list');
+    rows.push(...(data??[]));if(!data||data.length<500)break;
+  }
+  return rows;
 }
 
 export async function getProductImageLinks(){
