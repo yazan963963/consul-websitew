@@ -1,4 +1,3 @@
-import { toPublicAvailability } from "@/lib/public-catalog";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowDown, Images, MapPin, ShoppingBag } from "lucide-react";
@@ -7,7 +6,6 @@ import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { getCatalogBySlug, getCatalogs, getWarehouses } from "@/lib/data";
 import {getProducts} from '@/lib/products';
-import InventoryDisplay from "@/components/InventoryDisplay";
 import ProductModels from "@/components/ProductModels";
 import ShareMenu from "@/components/ShareMenu";
 import StoreBreadcrumbs from "@/components/StoreBreadcrumbs";
@@ -78,7 +76,6 @@ export default async function CatalogPage({
         {products.length>0&&<p className="mx-auto mt-6 flex max-w-3xl items-start gap-3 rounded-xl border border-(--color-gold)/20 bg-(--color-gold)/5 p-4 text-sm leading-6 text-(--color-bone)"><ShoppingBag size={17} className="mt-0.5 shrink-0 text-(--color-gold)"/>{ar?"حدد الكمية المطلوبة لكل لون، وبعدها أضف الألوان المختارة للسلة دفعة واحدة.":"Set a quantity for each color you want, then add all selected colors to your cart together."}</p>}
         <ProductModels products={products} images={catalog.images} warehouses={locations} locale={locale}/>
         {!hasEntries&&<p className="mx-auto mt-8 max-w-3xl rounded-xl border border-dashed border-(--color-line) p-6 text-center text-sm text-(--color-bone)">{ar?"لا توجد صور أو موديلات منشورة في هذا الكتالوج حالياً.":"There are no published images or models in this catalog yet."}</p>}
-        {catalog.inventory.length>0&&locations.length>0&&<details className="mx-auto mt-8 max-w-3xl rounded-xl border border-(--color-line) p-4"><summary className="cursor-pointer text-sm text-(--color-bone)">{ar?"ألوان المجموعة وتوفرها":"Collection colors & availability"}</summary><div className="mt-4"><InventoryDisplay inventory={toPublicAvailability(catalog.inventory, catalog.warehouseIds)} warehouses={locations} locale={locale}/></div></details>}
       </div>
     </>
   );

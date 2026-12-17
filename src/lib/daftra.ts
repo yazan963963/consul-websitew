@@ -1,0 +1,135 @@
+import "server-only";
+
+// This is the Production host used by the successful Daftra documentation request.
+const ORIGIN = "https://almahmadibags.daftara.com";
+type RecordData = Record<string, unknown>;
+
+export function daftraConfigured() {
+  return Boolean(process.env.DAFTRA_API_KEY?.trim());
+}
+
+function record(value: unknown): RecordData {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("shape");
+  return value as RecordData;
+}
+
+function list(value: unknown): unknown[] {
+  if (!Array.isArray(value)) throw new Error("shape");
+  return value;
+}
+
+function string(value: unknown): string {
+  return typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
+}
+
+function identifier(value: unknown): string {
+  const id = string(value);
+  if (!/^[1-9][0-9]{0,15}$/.test(id)) throw new Error("shape");
+  return id;
+}
+
+async function read(path: "/api2/products.json" | "/api2/stores.json" | "/api2/reports/warehouse_stock_balance", params: Record<string, string>) {
+  const key = process.env.DAFTRA_API_KEY?.trim();
+  if (!key) throw new Error("missing_key");
+  const url = new URL(path, ORIGIN);
+  url.search = new URLSearchParams(params).toString();
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "GET", headers: { apikey: key, Accept: "application/json" },
+      redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12_000),
+    });
+  } catch {
+    throw new Error("connection");
+  }
+  if (!response.ok) throw new Error("http_" + response.status);
+  const payload = record(await response.json().catch(() => null));
+  if (payload.code != null && string(payload.code) !== "200") throw new Error("shape");
+  return payload;
+}
+
+export async function daftraProducts(page: number, limit = 25, search = "", includeImages = true) {
+  const response = await read("/api2/products.json", {
+    page: String(page), limit: String(limit), ...(includeImages ? { with_images: "1" } : {}), ...(search ? { keywords: search } : {}),
+  });
+  const pagination = record(response.pagination);
+  const items = list(response.data).map(entry => {
+    const row = record(entry);
+    const product = record(row.Product);
+    return { id: identifier(product.id), name: string(product.name), sku: string(product.product_code), barcode: string(product.barcode) };
+  });
+  return {
+    items, next: Boolean(pagination.next),
+    total: Number.isSafeInteger(Number(pagination.total_results)) && pagination.total_results != null
+      ? Number(pagination.total_results) : null,
+  };
+}
+
+export async function daftraStores() {
+  const stores = new Map<string, { id: string; name: string }>();
+  for (let page = 1; page <= 30; page++) {
+    const response = await read("/api2/stores.json", { page: String(page), limit: "100" });
+    for (const row of list(response.data)) {
+      const store = record(record(row).Store);
+      if (string(store.active) === "0") continue;
+      const id = identifier(store.id);
+      stores.set(id, { id, name: string(store.name) || id });
+    }
+    if (!record(response.pagination).next) return [...stores.values()];
+  }
+  throw new Error("page_limit");
+}
+
+export async function daftraStock(storeId: string) {
+  const id = identifier(storeId);
+  let response;
+  try {
+    response = await read("/api2/reports/warehouse_stock_balance", { warehouse_id: id });
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== "http_400") throw error;
+    response = await read("/api2/reports/warehouse_stock_balance", { "warehouse_id[]": id });
+  }
+  const { data } = response;
+  const stock = record(data);
+  const columns = list(stock.columns).map(record);
+  const available = "warehouse_" + id + "_available";
+  const onHand = "warehouse_" + id;
+  const key = columns.some(c => c.key === available) ? available : columns.some(c => c.key === onHand) ? onHand : null;
+  if (!key) throw new Error("warehouse_column");
+  const balances = new Map<string, { quantity: number | null; unit: string }>();
+  for (const item of list(stock.rows)) {
+    const row = record(item), productId = identifier(row.product_id);
+    if (balances.has(productId)) throw new Error("shape");
+    const raw = row[key];
+    const n = (typeof raw === "number" || typeof raw === "string" && /^-?\d+(\.\d+)?$/.test(raw)) ? Number(raw) : NaN;
+    balances.set(productId, { quantity: Number.isFinite(n) && Math.abs(n) <= 100_000_000 ? n : null, unit: string(row.unit) });
+  }
+  return { balances, available: key === available };
+}
+
+export async function daftraCatalog() {
+  const products = new Map<string, Awaited<ReturnType<typeof daftraProducts>>["items"][number]>();
+  for (let page = 1; page <= 50; page++) {
+    const response = await daftraProducts(page, 200, "", false);
+    for (const product of response.items) {
+      if (products.has(product.id)) throw new Error("shape");
+      products.set(product.id, product);
+    }
+    if (!response.next) {
+      if (response.total != null && response.total !== products.size) throw new Error("shape");
+      return [...products.values()];
+    }
+    if (!response.items.length) throw new Error("shape");
+  }
+  throw new Error("page_limit");
+}
+
+export function daftraError(error: unknown, ar: boolean) {
+  switch (error instanceof Error ? error.message : "") {
+    case "missing_key": return ar ? "مفتاح دفترة غير متاح في هذا النشر." : "The Daftra key is not configured in this deployment.";
+    case "http_401": case "http_403": return ar ? "دفترة رفضت الوصول. راجع صلاحيات المفتاح للأصناف والمستودعات وتقارير المخزون." : "Daftra denied access. Check product, warehouse and stock-report permissions.";
+    case "warehouse_column": return ar ? "دفترة ما رجّعت عمود رصيد لهذا المستودع." : "Daftra returned no balance column for this warehouse.";
+    case "http_429": return ar ? "تم بلوغ حد طلبات دفترة. حاول لاحقاً." : "Daftra rate limit reached. Try again later.";
+    default: return ar ? "تعذّر جلب البيانات من دفترة. لم تتغيّر بيانات الموقع." : "Unable to read Daftra data. Website data was not changed.";
+  }
+}
