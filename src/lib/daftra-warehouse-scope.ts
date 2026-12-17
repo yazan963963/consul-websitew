@@ -2,8 +2,8 @@ import "server-only";
 import { daftraStores } from "./daftra";
 import { getSupabaseClient } from "./supabase/client";
 
-// Confirmed by the store owner. Khamis Mushait has no confirmed Daftra ID yet.
-const salesStores = { "34": "makkah", "4": "jeddah", "3": "jeddah", "5": "madinah" } as const;
+// Confirmed by the store owner: Daftra's Abha (South) serves Khamis Mushait.
+const salesStores = { "34": "makkah", "4": "jeddah", "3": "jeddah", "5": "madinah", "42": "khames-mshet" } as const;
 export function isDaftraSalesStore(id: string) {
   return Object.prototype.hasOwnProperty.call(salesStores, id);
 }
