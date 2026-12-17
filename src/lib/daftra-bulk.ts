@@ -54,8 +54,8 @@ export async function importDaftraBatch(locale: string, page: number, offset: nu
     stage = "save";
     const warehouseSlugs = stores.map(store => `daftra-store-${store.id}`);
     const { error: warehouseWrite } = await db.from("warehouses").upsert(stores.map((store, index) => ({
-      slug: warehouseSlugs[index], name_ar: store.name.slice(0, 150), name_en: store.name.slice(0, 150),
-      city_ar: store.name.slice(0, 150), city_en: store.name.slice(0, 150), active: true, sort_order: 100 + index,
+      slug: warehouseSlugs[index], name_ar: `مستودع ${store.id}`, name_en: `Warehouse ${store.id}`,
+      city_ar: `مستودع ${store.id}`, city_en: `Warehouse ${store.id}`, active: true, sort_order: 100 + index,
     })), { onConflict: "slug", ignoreDuplicates: true });
     if (warehouseWrite) throw new Error("website_write");
     const { data: locations, error: warehouseRead } = await db.from("warehouses").select("id,slug").in("slug", warehouseSlugs).eq("active", true);
