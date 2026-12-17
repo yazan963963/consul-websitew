@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useId, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Share2, Copy, Check, Download, X } from "lucide-react";
 import type { Dictionary } from "@/i18n/getDictionary";
+import type { Locale } from "@/i18n/config";
 
 // Simple inline WhatsApp glyph (kept local to avoid pulling brand icon packs)
 function WhatsAppIcon({ size = 16 }: { size?: number }) {
@@ -20,63 +20,74 @@ export default function ShareMenu({
   title,
   pdfUrl,
   dict,
+  locale,
 }: {
   url: string;
   title: string;
   pdfUrl?: string;
   dict: Dictionary;
+  locale: Locale;
 }) {
-  const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const [shareUrl, setShareUrl] = useState("");
   const [copied, setCopied] = useState(false);
+  const [manualCopy, setManualCopy] = useState(false);
 
-  const copyLink = async () => {
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+  const open = () => {
+    setShareUrl(new URL(url, window.location.origin).href);
+    setCopied(false);
+    setManualCopy(false);
+    dialog.current?.showModal();
   };
 
-  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(`${title} — ${url}`)}`;
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setManualCopy(false);
+    } catch {
+      setManualCopy(true);
+    }
+  };
+
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(`${title} — ${shareUrl}`)}`;
 
   return (
-    <div className="relative">
+    <div>
       <button
-        onClick={() => setOpen((v) => !v)}
+        type="button"
+        onClick={open}
+        aria-haspopup="dialog"
         className="flex items-center gap-2 rounded-full border border-(--color-line) px-4 py-2 text-sm text-(--color-ivory) transition hover:border-(--color-gold) hover:text-(--color-gold)"
       >
         <Share2 size={15} />
         {dict.catalog.share}
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <>
-            <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-            <motion.div
-              initial={{ opacity: 0, y: 8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.98 }}
-              transition={{ duration: 0.18 }}
-              className="glass absolute end-0 top-full z-50 mt-2 w-72 rounded-2xl p-5"
-            >
+      <dialog ref={dialog} aria-labelledby={titleId} className="m-auto max-h-[85svh] w-[calc(100%-2rem)] max-w-xs overflow-auto rounded-2xl border border-(--color-line) bg-(--color-surface) p-5 text-(--color-ivory) shadow-xl backdrop:bg-black/65">
               <div className="mb-4 flex items-center justify-between">
-                <span className="text-sm text-(--color-ivory)">{dict.catalog.share}</span>
-                <button onClick={() => setOpen(false)} aria-label="close">
+                <h2 id={titleId} className="text-sm font-semibold">{dict.catalog.share}</h2>
+                <button type="button" onClick={() => dialog.current?.close()} aria-label={locale==="ar"?"إغلاق":"Close"} className="grid size-9 place-items-center rounded-lg border border-(--color-line)">
                   <X size={14} className="text-(--color-smoke)" />
                 </button>
               </div>
 
-              <div className="mb-4 flex justify-center rounded-xl bg-(--color-ivory) p-3">
-                <QRCodeSVG value={url} size={140} fgColor="#0a0a09" bgColor="#f3f1ea" />
+              <div className="mb-4 flex justify-center rounded-xl bg-[#f3f1ea] p-3">
+                {shareUrl&&<QRCodeSVG value={shareUrl} size={140} fgColor="#0a0a09" bgColor="#f3f1ea" />}
               </div>
 
               <div className="flex flex-col gap-2">
                 <button
+                  type="button"
                   onClick={copyLink}
                   className="flex items-center justify-between rounded-lg border border-(--color-line) px-3 py-2 text-xs text-(--color-ivory) transition hover:border-(--color-gold)"
                 >
                   <span>{copied ? dict.catalog.copied : dict.catalog.copyLink}</span>
                   {copied ? <Check size={14} className="text-(--color-gold)" /> : <Copy size={14} />}
                 </button>
+                {copied&&<span role="status" className="sr-only">{dict.catalog.copied}</span>}
+                {manualCopy&&<input type="url" dir="ltr" aria-label={dict.catalog.copyLink} readOnly value={shareUrl} onFocus={e=>e.currentTarget.select()} className="w-full rounded-lg border border-(--color-line) px-3 py-2 text-sm"/>}
 
                 <a
                   href={whatsappHref}
@@ -99,10 +110,7 @@ export default function ShareMenu({
                   </a>
                 )}
               </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      </dialog>
     </div>
   );
 }

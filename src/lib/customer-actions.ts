@@ -36,16 +36,18 @@ export async function registerCustomer(locale:string,form:FormData){
 }
 export async function loginCustomer(locale:string,form:FormData){
   const path=base(locale),email=emailValue(form),password=String(form.get('password')??'');
-  if(!validEmail(email)||!password||password.length>128)redirect(`${path}/login?error=invalid`);
+  const fromCheckout=form.get('returnTo')==='checkout';
+  const loginError=(reason:string)=>`${path}/login?error=${reason}${fromCheckout?'&returnTo=checkout':''}`;
+  if(!validEmail(email)||!password||password.length>128)redirect(loginError('invalid'));
   const client=getSupabaseAuthClient(),db=getSupabaseClient();
-  if(!client||!db)redirect(`${path}/login?error=service`);
+  if(!client||!db)redirect(loginError('service'));
   const {data,error}=await client.auth.signInWithPassword({email,password});
-  if(error||!data.session||!data.user.email_confirmed_at)redirect(`${path}/login?error=credentials`);
+  if(error||!data.session||!data.user.email_confirmed_at)redirect(loginError('credentials'));
   const result=await db.from('wholesale_customers').select('id,status').eq('id',data.user.id).maybeSingle();
-  if(result.error)redirect(`${path}/login?error=service`);
-  if(!result.data)redirect(`${path}/login?error=credentials`);
+  if(result.error)redirect(loginError('service'));
+  if(!result.data)redirect(loginError('credentials'));
   await setSession(data.session.access_token,data.session.expires_in);
-  redirect(path);
+  redirect(fromCheckout?`/${locale}/checkout`:path);
 }
 export async function logoutCustomer(locale:string){
   const path=base(locale);(await cookies()).delete(CUSTOMER_COOKIE);redirect(`${path}/login`);

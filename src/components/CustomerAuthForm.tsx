@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import {loginCustomer,registerCustomer} from '@/lib/customer-actions';
 
-export default function CustomerAuthForm({locale,register=false,error,registered=false}:{locale:string;register?:boolean;error?:string;registered?:boolean}){
+export default function CustomerAuthForm({locale,register=false,error,registered=false,fromCheckout=false}:{locale:string;register?:boolean;error?:string;registered?:boolean;fromCheckout?:boolean}){
   const ar=locale==='ar';
   const input='mt-2 w-full rounded-xl border border-(--color-line) bg-(--color-ink) px-4 py-3 text-(--color-ivory)';
   const fields=register?[
@@ -11,6 +11,7 @@ export default function CustomerAuthForm({locale,register=false,error,registered
     {registered&&<p role="status" className="mt-5 rounded-xl border border-(--color-gold)/40 p-4 text-sm">{ar?'تم حفظ طلب حساب الجملة وأصبح ظاهراً للإدارة. أكّد بريدك من رسالة التأكيد ثم سجّل الدخول؛ اعتماد الإدارة خطوة منفصلة.':'Your application was saved for administrative review. Confirm your email, then sign in; business approval is a separate step.'}</p>}
     {error&&<p role="alert" className="mt-5 rounded-xl border border-red-400/40 p-4 text-sm">{error==='service'?(ar?'الخدمة غير متاحة حالياً. حاول لاحقاً.':'Service unavailable. Please try later.'):error==='account'?(ar?'لم يكتمل إنشاء طلب جديد. إن كان لديك حساب سابق فسجّل الدخول؛ حساب الإدارة ليس حساب عميل. وإلا تواصل معنا للمساعدة.':'A new application was not completed. If you already have an account, sign in. Staff accounts are separate from customer accounts; otherwise contact us for help.'):error==='rate'?(ar?'محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.':'Too many attempts. Please wait and retry.'):register?(ar?'راجع البيانات وتطابق كلمة المرور؛ يلزم 12 حرفاً على الأقل والموافقة على إرسال الطلب.':'Check your details, matching passwords (at least 12 characters), and consent.'):ar?'تعذّر الدخول. راجع البريد وكلمة المرور وتأكيد البريد.':'Unable to sign in. Check your email, password and email confirmation.'}</p>}
     <form action={(register?registerCustomer:loginCustomer).bind(null,locale)} className="mt-7 space-y-5">
+      {!register&&fromCheckout&&<><input type="hidden" name="returnTo" value="checkout"/><p className="text-sm text-(--color-gold)">{ar?'بعد تسجيل الدخول رح ترجع لإتمام طلبك، والسلة بتضل محفوظة.':'After signing in, you’ll return to checkout. Your cart stays saved.'}</p></>}
       {fields.map(([name,label,max])=><label key={name} className="block text-sm">{label}<input className={input} name={name} required minLength={name==='phone'?7:2} maxLength={max} type={name==='phone'?'tel':'text'} autoComplete={name==='business_name'?'organization':name==='contact_name'?'name':name==='phone'?'tel':'address-level2'}/></label>)}
       <label className="block text-sm">{ar?'البريد الإلكتروني':'Email'}<input name="email" type="email" dir="ltr" autoComplete="email" required maxLength={254} className={input}/></label>
       <label className="block text-sm">{ar?'كلمة المرور':'Password'}<input name="password" type="password" autoComplete={register?'new-password':'current-password'} required minLength={register?12:1} maxLength={128} className={input}/></label>
