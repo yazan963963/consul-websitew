@@ -59,6 +59,7 @@ export async function syncDaftraStock(locale: string, _previous: DaftraSyncState
     for (const product of products) {
       if (product.status === "archived" || !scoped.has(product.catalog_id)) continue;
       for (const [index, variant] of product.inventory.entries()) {
+        if (variant.daftra) continue; // Linked variants are owned by the scheduled source.
         const sku = bySku.get(variant.sku.trim().toUpperCase());
         const barcode = byBarcode.get(variant.barcode.trim());
         const ids = new Set([...(sku ?? []), ...(barcode ?? [])]);

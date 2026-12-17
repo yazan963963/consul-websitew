@@ -56,7 +56,15 @@ export async function daftraProducts(page: number, limit = 25, search = "", incl
   const items = list(response.data).map(entry => {
     const row = record(entry);
     const product = record(row.Product);
-    return { id: identifier(product.id), name: string(product.name), sku: string(product.product_code), barcode: string(product.barcode) };
+    const master = row.ProductMasterImage;
+    const rawImage = master && typeof master === "object" && !Array.isArray(master) ? string((master as RecordData).file_full_path) : "";
+    let image = "";
+    try {
+      const url = new URL(rawImage);
+      if (url.protocol === "https:" && !url.username && !url.password && !url.port &&
+        url.hostname === "daftra-clients-data.s3.us-east-2.amazonaws.com" && url.pathname.startsWith("/files/")) image = url.href;
+    } catch { /* Not a supported product image. */ }
+    return { id: identifier(product.id), name: string(product.name), sku: string(product.product_code), barcode: string(product.barcode), image };
   });
   return {
     items, next: Boolean(pagination.next),
@@ -102,7 +110,7 @@ export async function daftraStock(storeId: string) {
     if (balances.has(productId)) throw new Error("shape");
     const raw = row[key];
     const n = (typeof raw === "number" || typeof raw === "string" && /^-?\d+(\.\d+)?$/.test(raw)) ? Number(raw) : NaN;
-    balances.set(productId, { quantity: Number.isFinite(n) && Math.abs(n) <= 100_000_000 ? n : null, unit: string(row.unit) });
+    balances.set(productId, { quantity: raw === null ? 0 : Number.isFinite(n) && Math.abs(n) <= 100_000_000 ? n : null, unit: string(row.unit) });
   }
   return { balances, available: key === available };
 }

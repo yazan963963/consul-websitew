@@ -46,13 +46,19 @@ export async function saveProduct(locale: string, id: string | null, form: FormD
       if (!Array.isArray(raw) || raw.length > 100) throw new Error();
       inventory = raw.map(item => {
         if (!item || typeof item.color !== "string" || !item.color.trim()) throw new Error();
+        const sku=String(item.sku ?? "").trim().toUpperCase(),barcode=String(item.barcode ?? "").trim();
+        const linked=current?.inventory.find(v=>v.daftra&&v.sku===sku&&v.barcode===barcode);
+        if(linked?.daftra && current?.catalog_id===catalog.id && current.sale_unit===unit &&
+          current.pieces_per_unit===numbers[0] && catalog.warehouseIds.includes(linked.daftra.warehouseId)){
+          return {...linked,color:item.color.trim()};
+        }
         const quantities: Record<string, number> = {};
         for (const warehouseId of catalog.warehouseIds) {
           const n = Number(item.quantities?.[warehouseId] ?? 0);
           if (!Number.isSafeInteger(n) || n < 0 || n > 100000000) throw new Error();
           quantities[warehouseId] = n;
         }
-        return { color:item.color.trim(), sku:String(item.sku ?? "").trim().toUpperCase(), barcode:String(item.barcode ?? "").trim(), quantities };
+        return { color:item.color.trim(), sku, barcode, quantities };
       });
       if (new Set(inventory.map(v => v.color.toLowerCase())).size !== inventory.length) throw new Error();
     } catch { redirect(failure('invalid')); }
@@ -80,8 +86,10 @@ export async function saveProduct(locale: string, id: string | null, form: FormD
   };
   const client = getSupabaseClient();
   if (!client) throw new Error("Product database is not configured");
-  const result = id ? await client.from("products").update(row).eq("id",id) : await client.from("products").insert(row);
-  if (result.error) redirect(failure('save'));
+  const result = current?.updated_at
+    ? await client.from("products").update(row).eq("id",id).eq("updated_at",current.updated_at).select("id").maybeSingle()
+    : id ? await client.from("products").update(row).eq("id",id) : await client.from("products").insert(row);
+  if (result.error || current?.updated_at && !result.data) redirect(failure('save'));
   await recordActivity(id ? "product.updated" : "product.created", "product", id ?? row.model_code);
   revalidatePath(`/${locale}/admin/products`);
   revalidatePath(`/${locale}/admin/products/link-images`);

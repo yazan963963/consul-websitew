@@ -33,6 +33,7 @@ export interface CatalogInventoryItem {
   sku: string;
   barcode: string;
   quantities: Record<string, number>;
+  daftra?: { itemId: string; storeId: string; warehouseId: string; unit: string; syncedAt: string };
 }
 
 export interface Category {

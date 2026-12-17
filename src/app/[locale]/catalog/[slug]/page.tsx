@@ -6,6 +6,7 @@ import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { getCatalogBySlug, getCatalogs, getWarehouses } from "@/lib/data";
 import {getProducts} from '@/lib/products';
+import {isStorefrontProduct} from '@/lib/storefront-products';
 import ProductModels from "@/components/ProductModels";
 import ShareMenu from "@/components/ShareMenu";
 import StoreBreadcrumbs from "@/components/StoreBreadcrumbs";
@@ -44,12 +45,12 @@ export default async function CatalogPage({
   const [dict, catalog, warehouses] = await Promise.all([getDictionary(locale), getCatalogBySlug(slug), getWarehouses()]);
 
   if (!catalog) notFound();
-  const products=/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(catalog.id)?await getProducts(catalog.id,'published'):[];
+  const products=/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(catalog.id)?(await getProducts(catalog.id,'published')).filter(isStorefrontProduct):[];
 
   const ar = locale === "ar";
   const name = ar ? catalog.nameAr : catalog.nameEn;
   const locations = warehouses.filter(w => catalog.warehouseIds.includes(w.id));
-  const hasEntries = products.length > 0 || catalog.images.length > 0;
+  const hasEntries = products.length > 0;
 
   return (
     <>
@@ -74,8 +75,8 @@ export default async function CatalogPage({
       </section>
       <div className="mx-auto max-w-7xl px-5 pb-10 md:px-8 md:pb-14">
         {products.length>0&&<p className="mx-auto mt-6 flex max-w-3xl items-start gap-3 rounded-xl border border-(--color-gold)/20 bg-(--color-gold)/5 p-4 text-sm leading-6 text-(--color-bone)"><ShoppingBag size={17} className="mt-0.5 shrink-0 text-(--color-gold)"/>{ar?"حدد الكمية المطلوبة لكل لون، وبعدها أضف الألوان المختارة للسلة دفعة واحدة.":"Set a quantity for each color you want, then add all selected colors to your cart together."}</p>}
-        <ProductModels products={products} images={catalog.images} warehouses={locations} locale={locale}/>
-        {!hasEntries&&<p className="mx-auto mt-8 max-w-3xl rounded-xl border border-dashed border-(--color-line) p-6 text-center text-sm text-(--color-bone)">{ar?"لا توجد صور أو موديلات منشورة في هذا الكتالوج حالياً.":"There are no published images or models in this catalog yet."}</p>}
+        <ProductModels products={products} images={[]} warehouses={locations} locale={locale}/>
+        {!hasEntries&&<p className="mx-auto mt-8 max-w-3xl rounded-xl border border-dashed border-(--color-line) p-6 text-center text-sm text-(--color-bone)">{ar?"لا توجد منتجات مصوّرة ومتاحة للطلب في هذا القسم حالياً.":"There are no pictured products available to order in this collection yet."}</p>}
       </div>
     </>
   );

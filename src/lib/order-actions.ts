@@ -7,6 +7,8 @@ import {getSupabaseClient} from './supabase/client';
 import {ORDER_STATUSES,type OrderStatus} from './orders';
 import {recordActivity} from './activity';
 import type {CartLine} from './cart';
+import {getProduct} from './products';
+import {isStorefrontProduct,verifiedInventory} from './storefront-products';
 export interface SubmitOrderState {error?:string;orderId?:string;placed?:CartLine[]}
 export async function submitOrder(locale:string,_previous:SubmitOrderState,form:FormData):Promise<SubmitOrderState>{
   const ar=locale==='ar';if(!['ar','en'].includes(locale))return {error:'Invalid locale'};
@@ -23,6 +25,17 @@ export async function submitOrder(locale:string,_previous:SubmitOrderState,form:
   }catch{return {error:ar?'السلة غير صالحة. راجع الألوان والكميات.':'Invalid cart. Review colors and quantities.'};}
   const key=String(form.get('requestKey')??'');if(!/^[0-9a-f-]{36}$/i.test(key))return {error:ar?'أعد فتح صفحة إتمام الطلب.':'Reopen checkout and retry.'};
   const db=getSupabaseClient();if(!db)return {error:ar?'خدمة الطلبات غير متاحة حالياً.':'Order service is unavailable.'};
+  try {
+    const ids=[...new Set(lines.map(line=>line.productId))];
+    const products=new Map<string,Awaited<ReturnType<typeof getProduct>>>();
+    for(let i=0;i<ids.length;i+=10) await Promise.all(ids.slice(i,i+10).map(async id=>products.set(id,await getProduct(id))));
+    for(const line of lines){
+      const product=products.get(line.productId);
+      if(!product||!isStorefrontProduct(product)||!verifiedInventory(product).some(v=>v.color===line.color&&Object.values(v.quantities).some(q=>q>=line.quantity))){
+        return {error:ar?'أحد الأصناف أو الكميات المطلوبة لم يعد متاحاً. راجع السلة.':'An item or requested quantity is no longer available. Review your cart.'};
+      }
+    }
+  } catch {return {error:ar?'تعذّر التحقق من التوفر حالياً.':'Unable to verify availability right now.'};}
   const {data,error}=await db.rpc('submit_wholesale_order',{p_customer:customer.id,p_key:key,p_delivery:{...delivery,email:customer.email},p_lines:lines});
   if(error||typeof data!=='string'){
     console.error('Order submission failed',{code:error?.code});
