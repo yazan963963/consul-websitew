@@ -46,7 +46,7 @@ export default async function CatalogPage({
   const [dict, catalog, warehouses] = await Promise.all([getDictionary(locale), getCatalogBySlug(slug), getWarehouses()]);
 
   if (!catalog) notFound();
-  const products=/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(catalog.id)?(await getProducts(catalog.id)).filter(product=>product.status==='published'):[];
+  const products=/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(catalog.id)?await getProducts(catalog.id,'published'):[];
 
   const ar = locale === "ar";
   const name = ar ? catalog.nameAr : catalog.nameEn;

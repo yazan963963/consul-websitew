@@ -35,14 +35,20 @@ export async function getProductImageLinks(){
   return products;
 }
 
-export async function getProducts(catalogId?: string): Promise<Product[]> {
+export async function getProducts(catalogId?: string, status?: Product["status"]): Promise<Product[]> {
   const client = getSupabaseClient();
   if (!client) throw new Error("Product database is not configured");
-  let query = client.from("products").select("*").order("created_at", { ascending: false });
-  if (catalogId) query = query.eq("catalog_id", catalogId);
-  const { data, error } = await query;
-  if (error) throw new Error("Unable to load products", { cause: error });
-  return data as Product[];
+  const rows: Product[] = [];
+  for (let offset = 0; ; offset += 500) {
+    let query = client.from("products").select("*").order("created_at", { ascending: false }).order("id");
+    if (catalogId) query = query.eq("catalog_id", catalogId);
+    if (status) query = query.eq("status", status);
+    const { data, error } = await query.range(offset, offset + 499);
+    if (error) throw new Error("Unable to load products", { cause: error });
+    const page = (data ?? []) as Product[];
+    rows.push(...page);
+    if (page.length < 500) return rows;
+  }
 }
 
 export async function getProduct(id: string): Promise<Product | null> {
