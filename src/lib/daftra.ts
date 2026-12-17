@@ -39,8 +39,8 @@ async function read(path: "/api2/products.json" | "/api2/stores.json" | "/api2/r
       method: "GET", headers: { apikey: key, Accept: "application/json" },
       redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12_000),
     });
-  } catch {
-    throw new Error("connection");
+  } catch (error) {
+    throw new Error(error instanceof Error && error.name === "TimeoutError" ? "timeout" : "connection");
   }
   if (!response.ok) throw new Error("http_" + response.status);
   const payload = record(await response.json().catch(() => null));
@@ -101,8 +101,7 @@ export async function daftraStock(storeId: string) {
   const stock = record(data);
   const columns = list(stock.columns).map(record);
   const available = "warehouse_" + id + "_available";
-  const onHand = "warehouse_" + id;
-  const key = columns.some(c => c.key === available) ? available : columns.some(c => c.key === onHand) ? onHand : null;
+  const key = [available, `warehouse_${id}_on_hand`, `warehouse_${id}`].find(k => columns.some(c => c.key === k));
   if (!key) throw new Error("warehouse_column");
   const balances = new Map<string, { quantity: number | null; unit: string }>();
   for (const item of list(stock.rows)) {
@@ -115,21 +114,19 @@ export async function daftraStock(storeId: string) {
   return { balances, available: key === available };
 }
 
-export async function daftraCatalog() {
-  const products = new Map<string, Awaited<ReturnType<typeof daftraProducts>>["items"][number]>();
-  for (let page = 1; page <= 50; page++) {
-    const response = await daftraProducts(page, 200, "", false);
-    for (const product of response.items) {
-      if (products.has(product.id)) throw new Error("shape");
-      products.set(product.id, product);
-    }
-    if (!response.next) {
-      if (response.total != null && response.total !== products.size) throw new Error("shape");
-      return [...products.values()];
-    }
-    if (!response.items.length) throw new Error("shape");
+export async function daftraItemIds(field: "product_code" | "barcode", value: string) {
+  const response = await read("/api2/products.json", { page: "1", limit: "25", [field]: value });
+  const rows = list(response.data);
+  const pagination = response.pagination == null && !rows.length ? null : record(response.pagination);
+  // If results are truncated or the search parameter was ignored, don't guess.
+  if (pagination?.next || Number(pagination?.total_results) > rows.length) return null;
+  const normalize = (input: string) => field === "product_code" ? input.toUpperCase() : input;
+  const ids = new Set<string>();
+  for (const row of rows) {
+    const product = record(record(row).Product);
+    if (normalize(string(product[field])) === normalize(value)) ids.add(identifier(product.id));
   }
-  throw new Error("page_limit");
+  return ids;
 }
 
 export function daftraError(error: unknown, ar: boolean) {
@@ -138,6 +135,9 @@ export function daftraError(error: unknown, ar: boolean) {
     case "http_401": case "http_403": return ar ? "دفترة رفضت الوصول. راجع صلاحيات المفتاح للأصناف والمستودعات وتقارير المخزون." : "Daftra denied access. Check product, warehouse and stock-report permissions.";
     case "warehouse_column": return ar ? "دفترة ما رجّعت عمود رصيد لهذا المستودع." : "Daftra returned no balance column for this warehouse.";
     case "http_429": return ar ? "تم بلوغ حد طلبات دفترة. حاول لاحقاً." : "Daftra rate limit reached. Try again later.";
+    case "timeout": return ar ? "دفترة لم تردّ ضمن المهلة." : "Daftra did not respond before the timeout.";
+    case "connection": return ar ? "تعذّر الاتصال بدفترة." : "Unable to connect to Daftra.";
+    case "shape": return ar ? "دفترة رجّعت بيانات بشكل غير متوقع." : "Daftra returned an unexpected response.";
     default: return ar ? "تعذّر جلب البيانات من دفترة. لم تتغيّر بيانات الموقع." : "Unable to read Daftra data. Website data was not changed.";
   }
 }

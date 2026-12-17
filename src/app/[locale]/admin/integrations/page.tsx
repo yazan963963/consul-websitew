@@ -41,7 +41,7 @@ export default async function IntegrationsPage({ params, searchParams }: {
     return item.image && balance && Number.isSafeInteger(balance.quantity) && Number(balance.quantity) > 0
       ? [{ ...item, unit: balance.unit }] : [];
   }) : [];
-  const catalogs = eligible.length ? (await getCatalogs()).filter(c => !c.id.startsWith("imported-")) : [];
+  const catalogs = shouldRead && canApply ? (await getCatalogs()).filter(c => !c.id.startsWith("imported-")) : [];
 
   return <div className="mx-auto max-w-6xl space-y-6">
     <header>
@@ -110,8 +110,8 @@ export default async function IntegrationsPage({ params, searchParams }: {
         </section>}
         {canApply && Boolean(stores?.value.length) && warehouses.length > 0 && <section className="space-y-3">
           <h2 className="text-xl font-semibold">{ar ? "تحديث أرصدة الموديلات الموجودة" : "Update stock for existing models"}</h2>
-          <p className="text-sm leading-7 text-(--color-bone)">{ar ? "حدّد المستودعين وعاين المطابقة. التحديث يغيّر الرصيد فقط للألوان المطابقة بشكل فريد برمز الصنف أو الباركود. لا ينشئ موديلات ولا يغيّر الأسعار أو الصور أو التصنيفات." : "Choose both warehouses and preview matches. Only uniquely matched variants by SKU or barcode are updated. No models are created, and prices, images and categories are unchanged."}</p>
-          <DaftraSyncForm locale={locale} stores={stores?.value ?? []} warehouses={warehouses.map(w => ({ id: w.id, name: ar ? w.nameAr : w.nameEn }))} initialStore={selected?.id ?? ""}/>
+          <p className="text-sm leading-7 text-(--color-bone)">{ar ? "حدّد المستودعين وعاين المطابقة. التطبيق يحفظ الرصيد ويربط الألوان المطابقة برمز الصنف أو الباركود لتحديثها تلقائياً لاحقاً. لا يغيّر الأسعار أو الصور أو التصنيفات." : "Choose both warehouses and preview matches. Applying saves balances and links uniquely matched variants by SKU or barcode for future automatic updates. Prices, images and categories are unchanged."}</p>
+          <DaftraSyncForm locale={locale} stores={stores?.value ?? []} warehouses={warehouses.map(w => ({ id: w.id, name: ar ? w.nameAr : w.nameEn }))} catalogs={catalogs.map(c => ({ id: c.id, name: ar ? c.nameAr : c.nameEn, warehouseIds: c.warehouseIds }))} initialStore={selected?.id ?? ""}/>
         </section>}
       </>}
   </div>;

@@ -4,13 +4,13 @@ import { revalidatePath } from "next/cache";
 import { requirePermission } from "./auth";
 import { recordActivity } from "./activity";
 import { getCatalogs, getWarehouses } from "./data";
-import { daftraCatalog, daftraError, daftraStock, daftraStores } from "./daftra";
-import { getProducts } from "./products";
+import { daftraError, daftraItemIds, daftraStock, daftraStores } from "./daftra";
+import { getProducts, type Product } from "./products";
 import { getSupabaseClient } from "./supabase/client";
 
 export interface DaftraSyncState {
   error?: string;
-  report?: { read: number; matched: number; skipped: number; updated: number; conflicts: number; applied: boolean };
+  report?: { read: number; matched: number; unmatched: number; ambiguous: number; unverified: number; updated: number; conflicts: number; applied: boolean; available: boolean };
 }
 
 export async function syncDaftraStock(locale: string, _previous: DaftraSyncState, form: FormData): Promise<DaftraSyncState> {
@@ -22,6 +22,7 @@ export async function syncDaftraStock(locale: string, _previous: DaftraSyncState
   }
   const targetId = String(form.get("warehouse") ?? "");
   const sourceId = String(form.get("store") ?? "");
+  const catalogId = String(form.get("catalog") ?? "");
   const applied = form.get("mode") === "apply";
   if (!/^[1-9][0-9]{0,15}$/.test(sourceId) || !/^[0-9a-f-]{36}$/i.test(targetId) ||
     (applied && form.get("confirmUnits") !== "on")) {
@@ -32,63 +33,88 @@ export async function syncDaftraStock(locale: string, _previous: DaftraSyncState
   let report: DaftraSyncState["report"];
   const changed = new Set<string>();
   let writeStarted = false;
+  let stage: "site" | "warehouses" | "balances" | "matching" = "site";
+  const deadline = Date.now() + 80_000;
   try {
-    const [sourceStores, warehouses, catalogs, products] = await Promise.all([
-      daftraStores(), getWarehouses(), getCatalogs(), getProducts(),
-    ]);
-    if (!sourceStores.some(s => s.id === sourceId) || !warehouses.some(w => w.id === targetId)) {
+    const [warehouses, catalogs, products] = await Promise.all([getWarehouses(), getCatalogs(), getProducts()]);
+    const scoped = new Map(catalogs.filter(c => c.warehouseIds.includes(targetId) && (!catalogId || c.id === catalogId)).map(c => [c.id, c.slug]));
+    stage = "warehouses";
+    if (!warehouses.some(w => w.id === targetId) || !(await daftraStores()).some(s => s.id === sourceId)) {
       return { error: ar ? "أحد المستودعين غير متاح." : "One of the selected warehouses is unavailable." };
     }
-    const [remote, stock] = await Promise.all([daftraCatalog(), daftraStock(sourceId)]);
-    const bySku = new Map<string, Set<string>>();
-    const byBarcode = new Map<string, Set<string>>();
-    function add(index: Map<string, Set<string>>, key: string, id: string) {
-      if (!key) return;
-      const matches = index.get(key) ?? new Set<string>();
-      matches.add(id);
-      index.set(key, matches);
-    }
-    for (const item of remote) {
-      add(bySku, item.sku.toUpperCase(), item.id);
-      add(byBarcode, item.barcode, item.id);
-    }
-    const scoped = new Map(catalogs.filter(c => c.warehouseIds.includes(targetId)).map(c => [c.id, c.slug]));
-    report = { read: remote.length, matched: 0, skipped: 0, updated: 0, conflicts: 0, applied };
-    // Reusing one Daftra item for multiple local colors could double-count the same stock.
-    const candidates = new Map<string, { product: (typeof products)[number]; index: number; quantity: number }[]>();
-    for (const product of products) {
-      if (product.status === "archived" || !scoped.has(product.catalog_id)) continue;
-      for (const [index, variant] of product.inventory.entries()) {
-        if (variant.daftra) continue; // Linked variants are owned by the scheduled source.
-        const sku = bySku.get(variant.sku.trim().toUpperCase());
-        const barcode = byBarcode.get(variant.barcode.trim());
-        const ids = new Set([...(sku ?? []), ...(barcode ?? [])]);
-        const id = [...ids][0];
-        const balance = stock.balances.get(id)?.quantity;
-        if (ids.size !== 1 || balance == null || !Number.isSafeInteger(balance)) {
-          report.skipped++;
-          continue;
-        }
-        const matches = candidates.get(id) ?? [];
-        matches.push({ product, index, quantity: Math.max(0, balance) });
-        candidates.set(id, matches);
+    if (!scoped.size) return { error: ar ? "ما في كتالوج مرتبط بمستودع الموقع المحدّد." : "No catalog is assigned to the selected website warehouse." };
+    const active = products.filter(product => product.status !== "archived");
+    const owners = new Map<string, number>();
+    const localCodes = new Map<string, number>();
+    const fields = (variant: Product["inventory"][number]) => [["product_code", variant.sku.trim()], ["barcode", variant.barcode.trim()]] as const;
+    const keyOf = (field: "product_code" | "barcode", value: string) => `${field}:${field === "product_code" ? value.toUpperCase() : value}`;
+    for (const product of active) for (const variant of product.inventory) {
+      if (variant.daftra) owners.set(variant.daftra.itemId, (owners.get(variant.daftra.itemId) ?? 0) + 1);
+      for (const [field, value] of fields(variant)) if (value) {
+        const key = keyOf(field, value);
+        localCodes.set(key, (localCodes.get(key) ?? 0) + 1);
       }
     }
+    const variants = active.filter(product => scoped.has(product.catalog_id)).flatMap(product => product.inventory.flatMap((variant, index) =>
+      variant.daftra && (variant.daftra.storeId !== sourceId || variant.daftra.warehouseId !== targetId) ? [] : [{ product, variant, index }]));
+    const queries = new Map<string, ReturnType<typeof fields>[number]>();
+    for (const { variant } of variants) if (!variant.daftra) for (const [field, value] of fields(variant)) {
+      if (value) queries.set(keyOf(field, value), [field, value]);
+    }
+    if (queries.size > 100) return { error: ar ? "في أكثر من 100 رمز بحاجة للمطابقة. اختر كتالوج واحد لتقليل الدفعة." : "More than 100 codes need matching. Select one catalog to reduce the batch." };
+    report = { read: variants.length, matched: 0, unmatched: 0, ambiguous: 0, unverified: 0, updated: 0, conflicts: 0, applied, available: false };
+    if (!variants.length) return { report };
+    stage = "balances";
+    const stock = await daftraStock(sourceId);
+    report.available = stock.available;
     if (applied && !stock.available) {
       return { error: ar ? "التقرير أعطى الرصيد الفعلي فقط، مو المتاح للبيع. فعّل إظهار الرصيد المتاح في دفترة قبل التطبيق." : "The report returned on-hand stock only. Enable available stock in Daftra before applying." };
     }
-    const updates = new Map<string, { product: (typeof products)[number]; inventory: (typeof products)[number]["inventory"] }>();
-    for (const matches of candidates.values()) {
+    stage = "matching";
+    const results = new Map<string, Set<string> | null>();
+    const jobs = [...queries];
+    for (let i = 0; i < jobs.length; i += 5) {
+      if (Date.now() >= deadline) throw new Error("matching_timeout");
+      await Promise.all(jobs.slice(i, i + 5).map(async ([key, [field, value]]) => results.set(key, await daftraItemIds(field, value))));
+    }
+    // Reusing one Daftra item for multiple local colors could double-count the same stock.
+    const candidates = new Map<string, { product: Product; index: number }[]>();
+    for (const { product, variant, index } of variants) {
+      const ids = new Set<string>();
+      let ambiguous = false;
+      if (variant.daftra) ids.add(variant.daftra.itemId);
+      else for (const [field, value] of fields(variant)) if (value) {
+        const key = keyOf(field, value);
+        const matches = results.get(key);
+        if (matches == null || (matches.size && (localCodes.get(key) ?? 0) > 1)) ambiguous = true;
+        for (const id of matches ?? []) ids.add(id);
+      }
+      const [id] = ids;
+      if (ambiguous || ids.size > 1 || (id && (owners.get(id) ?? 0) > (variant.daftra ? 1 : 0))) { report.ambiguous++; continue; }
+      if (!id) { report.unmatched++; continue; }
+      const matches = candidates.get(id) ?? [];
+      matches.push({ product, index });
+      candidates.set(id, matches);
+    }
+    const updates = new Map<string, { product: Product; inventory: Product["inventory"] }>();
+    const syncedAt = new Date().toISOString();
+    for (const [itemId, matches] of candidates) {
       if (matches.length !== 1) {
-        report.skipped += matches.length;
+        report.ambiguous += matches.length;
         continue;
       }
-      const [{ product, index, quantity }] = matches;
-      report.matched++;
-      if (!applied || product.inventory[index].quantities[targetId] === quantity) continue;
-      const update = updates.get(product.id) ?? { product, inventory: [...product.inventory] };
+      const [{ product, index }] = matches;
       const variant = product.inventory[index];
-      update.inventory[index] = { ...variant, quantities: { ...variant.quantities, [targetId]: quantity } };
+      const balance = stock.balances.get(itemId);
+      if (!balance || balance.quantity == null || !Number.isSafeInteger(balance.quantity) || (variant.daftra && variant.daftra.unit !== balance.unit)) {
+        report.unverified++;
+        continue;
+      }
+      report.matched++;
+      if (!applied) continue;
+      const update = updates.get(product.id) ?? { product, inventory: [...product.inventory] };
+      update.inventory[index] = { ...variant, quantities: { [targetId]: Math.max(0, balance.quantity) },
+        daftra: { itemId, storeId: sourceId, warehouseId: targetId, unit: balance.unit, syncedAt } };
       updates.set(product.id, update);
     }
     for (const { product, inventory } of updates.values()) {
@@ -105,9 +131,13 @@ export async function syncDaftraStock(locale: string, _previous: DaftraSyncState
     if (applied) await recordActivity("daftra.stock_sync", "warehouse", targetId, { ...report, sourceId });
     return { report };
   } catch (error) {
-    return { report, error: writeStarted
-      ? (ar ? "توقّف التحديث أثناء الحفظ؛ ممكن تكون تغيّرت بعض السجلات. راجع النتيجة قبل الإعادة." : "The sync stopped during saving. Some records may have changed; review before retrying.")
-      : daftraError(error, ar) };
+    const message = error instanceof Error ? error.message : "";
+    const code = /^(http_\d{3}|missing_key|warehouse_column|shape|timeout|connection|page_limit|matching_timeout|write)$/.test(message) ? message : "unknown";
+    console.warn("Daftra stock matching failed", { stage: writeStarted ? "save" : stage, code });
+    if (writeStarted) return { report, error: ar ? "توقّف التحديث أثناء الحفظ؛ ممكن تكون تغيّرت بعض السجلات. راجع النتيجة قبل الإعادة." : "The sync stopped during saving. Some records may have changed; review before retrying." };
+    const step = stage === "site" ? (ar ? "قراءة بيانات الموقع" : "Read website data") : stage === "warehouses" ? (ar ? "التحقق من المستودعات" : "Check warehouses") : stage === "balances" ? (ar ? "قراءة تقرير الأرصدة" : "Read stock report") : (ar ? "مطابقة الرموز" : "Match codes");
+    const detail = code === "matching_timeout" ? (ar ? "المطابقة أخذت وقتاً طويلاً. جرّب كتالوج واحد." : "Matching took too long. Try one catalog.") : code === "unknown" && stage === "site" ? (ar ? "تعذّرت قراءة بيانات الموقع. لم تتغيّر الأرصدة." : "Unable to read website data. Stock was not changed.") : daftraError(error, ar);
+    return { error: `${step}: ${detail}` };
   } finally {
     for (const slug of changed) for (const lang of ["ar", "en"]) revalidatePath(`/${lang}/catalog/${slug}`);
     if (changed.size) for (const lang of ["ar", "en"]) {
