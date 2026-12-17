@@ -1,7 +1,6 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import sharp from "sharp";
 import { requirePermission } from "./auth";
 import { getCatalogById, getWarehouses } from "./data";
 import { daftraProducts, daftraStock, daftraStores } from "./daftra";
@@ -11,7 +10,8 @@ import { getSupabaseClient } from "./supabase/client";
 
 async function imageBytes(url: string) {
   const response = await fetch(url, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10_000) });
-  if (!response.ok || !response.body || !/^image\//i.test(response.headers.get("content-type") ?? "")) throw new Error("image");
+  const contentType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (!response.ok || !response.body || (contentType !== "image/png" && contentType !== "image/jpeg" && contentType !== "image/webp")) throw new Error("image");
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -26,7 +26,24 @@ async function imageBytes(url: string) {
   } finally {
     await reader.cancel().catch(() => undefined);
   }
-  return sharp(Buffer.concat(chunks), { limitInputPixels: 36_000_000 }).rotate().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).webp({ quality: 84 }).toBuffer();
+  // Save only recognized raster formats, without a platform-native image codec.
+  const bytes = Buffer.concat(chunks);
+  if (contentType === "image/png" && bytes.length >= 45 &&
+      bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) &&
+      bytes.toString("ascii", 12, 16) === "IHDR" && bytes.toString("ascii", bytes.length - 8, bytes.length - 4) === "IEND") {
+    return { bytes, contentType, extension: "png" };
+  }
+  if (contentType === "image/jpeg" && bytes.length >= 12 &&
+      bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff &&
+      bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9) {
+    return { bytes, contentType, extension: "jpg" };
+  }
+  if (contentType === "image/webp" && bytes.length >= 20 &&
+      bytes.toString("ascii", 0, 4) === "RIFF" && bytes.readUInt32LE(4) + 8 === bytes.length &&
+      bytes.toString("ascii", 8, 12) === "WEBP" && ["VP8 ", "VP8L", "VP8X"].includes(bytes.toString("ascii", 12, 16))) {
+    return { bytes, contentType, extension: "webp" };
+  }
+  throw new Error("image");
 }
 
 export async function publishDaftraPage(locale: string, form: FormData) {
@@ -69,11 +86,11 @@ export async function publishDaftraPage(locale: string, form: FormData) {
         continue;
       }
       try {
-        const bytes = await imageBytes(item.image);
-        const name = "daftra/" + item.id + ".webp";
+        const { bytes, contentType, extension } = await imageBytes(item.image);
+        const name = "daftra/" + item.id + "." + extension;
         const bucket = db.storage.from("catalog-images");
         // Keep a local copy; Daftra's response can contain expiring signed URLs.
-        const upload = await bucket.upload(name, bytes, { contentType: "image/webp", upsert: true });
+        const upload = await bucket.upload(name, bytes, { contentType, upsert: true });
         if (upload.error) throw new Error("upload");
         const now = new Date().toISOString();
         const { error } = await db.from("products").insert({
