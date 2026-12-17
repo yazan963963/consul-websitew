@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requirePermission } from "./auth";
 import { recordActivity } from "./activity";
 import { getCatalogs, getWarehouses } from "./data";
-import { daftraError, daftraItemIds, daftraStock, daftraStores } from "./daftra";
+import { daftraError, daftraItemIds, daftraStock } from "./daftra";
+import { getDaftraSalesStores, isDaftraSalesStore } from "./daftra-warehouse-scope";
 import { getProducts, type Product } from "./products";
 import { getSupabaseClient } from "./supabase/client";
 
@@ -24,7 +25,7 @@ export async function syncDaftraStock(locale: string, _previous: DaftraSyncState
   const sourceId = String(form.get("store") ?? "");
   const catalogId = String(form.get("catalog") ?? "");
   const applied = form.get("mode") === "apply";
-  if (!/^[1-9][0-9]{0,15}$/.test(sourceId) || !/^[0-9a-f-]{36}$/i.test(targetId) ||
+  if (!isDaftraSalesStore(sourceId) || !/^[0-9a-f-]{36}$/i.test(targetId) ||
     (applied && form.get("confirmUnits") !== "on")) {
     return { error: ar ? "حدّد المستودعين وأكّد تطابق وحدات البيع قبل التطبيق." : "Select both warehouses and confirm matching selling units before applying." };
   }
@@ -39,7 +40,7 @@ export async function syncDaftraStock(locale: string, _previous: DaftraSyncState
     const [warehouses, catalogs, products] = await Promise.all([getWarehouses(), getCatalogs(), getProducts()]);
     const scoped = new Map(catalogs.filter(c => c.warehouseIds.includes(targetId) && (!catalogId || c.id === catalogId)).map(c => [c.id, c.slug]));
     stage = "warehouses";
-    if (!warehouses.some(w => w.id === targetId) || !(await daftraStores()).some(s => s.id === sourceId)) {
+    if (!warehouses.some(w => w.id === targetId) || !(await getDaftraSalesStores()).some(s => s.id === sourceId && s.warehouseId === targetId)) {
       return { error: ar ? "أحد المستودعين غير متاح." : "One of the selected warehouses is unavailable." };
     }
     if (!scoped.size) return { error: ar ? "ما في كتالوج مرتبط بمستودع الموقع المحدّد." : "No catalog is assigned to the selected website warehouse." };

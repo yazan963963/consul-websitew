@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { requirePermission } from "./auth";
 import { getCatalogById, getWarehouses } from "./data";
-import { daftraProducts, daftraStock, daftraStores } from "./daftra";
+import { daftraProducts, daftraStock } from "./daftra";
+import { getDaftraSalesStores, isDaftraSalesStore } from "./daftra-warehouse-scope";
 import { imageBytes } from "./daftra-image";
 import { revalidateDaftraCatalogs } from "./daftra-publication";
 import { getProducts } from "./products";
@@ -22,7 +23,7 @@ export async function publishDaftraPage(locale: string, form: FormData) {
   const unit = form.get("unit"), pieces = Number(form.get("pieces")), expectedUnit = String(form.get("daftraUnit") ?? "").trim();
   const requested = new Set(form.getAll("items").map(String));
   const db = getSupabaseClient();
-  if (!db || !/^[1-9]\d{0,15}$/.test(id) || !/^[\da-f-]{36}$/i.test(wid) || !/^[\da-f-]{36}$/i.test(catalogId) ||
+  if (!db || !isDaftraSalesStore(id) || !/^[\da-f-]{36}$/i.test(wid) || !/^[\da-f-]{36}$/i.test(catalogId) ||
       !Number.isInteger(page) || page < 1 || page > 9999 || !requested.size || requested.size > 25 ||
       (unit !== "set" && unit !== "piece" && unit !== "carton") || !Number.isSafeInteger(pieces) || pieces < 1 || pieces > 1000 ||
       (unit === "piece" && pieces !== 1) || expectedUnit.length > 100 || form.get("confirmed") !== "on") {
@@ -31,9 +32,9 @@ export async function publishDaftraPage(locale: string, form: FormData) {
   let saved = 0, skipped = 0, failed = false;
   try {
     const [catalog, warehouses, stores, source, stock, existing] = await Promise.all([
-      getCatalogById(catalogId), getWarehouses(), daftraStores(), daftraProducts(page, 25, q), daftraStock(id), getProducts(),
+      getCatalogById(catalogId), getWarehouses(), getDaftraSalesStores(), daftraProducts(page, 25, q), daftraStock(id), getProducts(),
     ]);
-    if (!catalog?.warehouseIds.includes(wid) || !warehouses.some(w => w.id === wid) || !stores.some(s => s.id === id) || !stock.available) throw new Error("mapping");
+    if (!catalog?.warehouseIds.includes(wid) || !warehouses.some(w => w.id === wid) || !stores.some(s => s.id === id && s.warehouseId === wid) || !stock.available) throw new Error("mapping");
     const codes = new Set(existing.flatMap(p => [p.model_code, ...p.inventory.map(v => v.sku)].map(s => s.toUpperCase())));
     const barcodes = new Set(existing.flatMap(p => p.inventory.map(v => v.barcode)).filter(Boolean));
     const sourceItems = new Set(existing.flatMap(p => p.inventory.flatMap(v => v.daftra ? [v.daftra.itemId] : [])));

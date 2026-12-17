@@ -5,7 +5,8 @@ import type { Locale } from "@/i18n/config";
 import { requirePermission } from "@/lib/auth";
 import { getCatalogs, getWarehouses } from "@/lib/data";
 import { publishDaftraPage } from "@/lib/daftra-import";
-import { daftraConfigured, daftraError, daftraProducts, daftraStock, daftraStores } from "@/lib/daftra";
+import { daftraConfigured, daftraError, daftraProducts, daftraStock } from "@/lib/daftra";
+import { getDaftraSalesStores } from "@/lib/daftra-warehouse-scope";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -29,7 +30,7 @@ export default async function IntegrationsPage({ params, searchParams }: {
   const url = (n: number) => base + "?" + new URLSearchParams({ read: "1", q, page: String(n), store: storeId });
   const [products, stores, warehouses] = shouldRead ? await Promise.all([
     daftraProducts(page, 25, q).then(value => ({ value, error: "" }), err => ({ value: null, error: daftraError(err, ar) })),
-    daftraStores().then(value => ({ value, error: "" }), err => ({ value: [], error: daftraError(err, ar) })),
+    getDaftraSalesStores().then(value => ({ value, error: "" }), err => ({ value: [], error: daftraError(err, ar) })),
     getWarehouses(),
   ]) : [null, null, []] as const;
   const selected = stores?.value.find(s => s.id === storeId);

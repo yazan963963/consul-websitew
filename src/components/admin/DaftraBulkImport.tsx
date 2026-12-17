@@ -42,7 +42,8 @@ export default function DaftraBulkImport({ locale }: { locale: Locale }) {
   }
 
   return <section className="space-y-4 rounded-xl border border-(--color-line) bg-(--color-surface) p-4">
-    <h2 className="text-xl font-semibold">{ar ? "استيراد كل المستودعات حسب تصنيفات دفترة" : "Import all warehouses by Daftra category"}</h2>
+    <h2 className="text-xl font-semibold">{ar ? "استيراد مستودعات البيع حسب تصنيفات دفترة" : "Import sales warehouses by Daftra category"}</h2>
+    <p className="text-sm">{ar ? "المصادر المعتمدة: الجعرانة بمكة، الخمرة والصناعية بجدة، والمدينة المنورة. خميس مشيط بانتظار تأكيد اسمه في دفترة." : "Confirmed sources: Makkah Al-Jarana, Jeddah Al-Khumrah and Industrial, and Madinah. Khamis Mushait awaits source confirmation."}</p>
     <p className="text-sm leading-6">{ar ? "ينشر الأصناف المصوّرة والمتاحة للبيع فقط، بدون تكرار الصنف بين المستودعات. اترك الصفحة مفتوحة حتى انتهاء الاستيراد." : "Only pictured, available items are published, without duplicates across warehouses. Keep this page open until importing finishes."}</p>
     <div className="flex gap-3">
       <button type="button" onClick={run} disabled={status === "running"} className="rounded-lg bg-(--color-gold) px-4 py-2.5 text-sm font-semibold text-(--color-ink) disabled:opacity-50">{status === "paused" ? (ar ? "متابعة الاستيراد" : "Resume import") : status === "done" ? (ar ? "إعادة فحص دفترة" : "Scan Daftra again") : (ar ? "استيراد ونشر الأصناف" : "Import and publish items")}</button>

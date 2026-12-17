@@ -2,6 +2,7 @@ import 'server-only';
 import { getProducts } from './products';
 import type { Product } from './products';
 import type { CartProduct } from './cart';
+import { isDaftraSalesStore } from './daftra-warehouse-scope';
 
 export function verifiedInventory(p: Product, now = Date.now()) {
   return p.inventory.flatMap(variant => {
@@ -9,13 +10,15 @@ export function verifiedInventory(p: Product, now = Date.now()) {
     if (!source || !/^[1-9][0-9]{0,15}$/.test(source.itemId)) return [];
     const locations = (source.locations ?? [source]).filter(location => {
       const time = Date.parse(location.syncedAt);
-      return Number.isFinite(time) && time <= now && now - time <= 48 * 60 * 60 * 1000;
+      return isDaftraSalesStore(location.storeId) && Number.isFinite(time) && time <= now && now - time <= 48 * 60 * 60 * 1000;
     });
     if (!locations.length) return [];
-    return [{ ...variant, quantities: Object.fromEntries(locations.map(({ warehouseId }) => {
-      const q = variant.quantities[warehouseId];
-      return [warehouseId, Number.isSafeInteger(q) ? Math.max(0, q) : 0];
-    })) }];
+    const quantities: Record<string, number> = {};
+    for (const location of locations) {
+      const q = 'quantity' in location ? location.quantity : variant.quantities[location.warehouseId];
+      quantities[location.warehouseId] = (quantities[location.warehouseId] ?? 0) + (typeof q === 'number' && Number.isSafeInteger(q) ? Math.max(0, q) : 0);
+    }
+    return [{ ...variant, quantities }];
   });
 }
 

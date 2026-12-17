@@ -168,7 +168,7 @@ export async function getWarehouses(): Promise<Warehouse[]> {
   catch (error) { console.error("Unable to load warehouses from Supabase", error); return [...memoryWarehouses].sort((a,b)=>a.sortOrder-b.sortOrder); }
   const { data, error } = result;
   if (error) { console.error("Unable to load warehouses from Supabase", error); return [...memoryWarehouses].sort((a,b)=>a.sortOrder-b.sortOrder); }
-  return (data ?? []).map(row=>({ id:row.id, slug:row.slug, nameAr:row.name_ar, nameEn:row.name_en, cityAr:row.city_ar, cityEn:row.city_en, descriptionAr:row.description_ar??undefined, descriptionEn:row.description_en??undefined, sortOrder:row.sort_order??0, active:row.active??true }));
+  return (data ?? []).filter(row => !/^daftra-store-[0-9]+$/.test(row.slug)).map(row=>({ id:row.id, slug:row.slug, nameAr:row.name_ar, nameEn:row.name_en, cityAr:row.city_ar, cityEn:row.city_en, descriptionAr:row.description_ar??undefined, descriptionEn:row.description_en??undefined, sortOrder:row.sort_order??0, active:row.active??true }));
 }
 
 export async function getWarehouseBySlug(slug:string){return (await getWarehouses()).find(w=>w.slug===slug)}

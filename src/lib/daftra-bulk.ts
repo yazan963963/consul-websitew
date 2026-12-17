@@ -1,7 +1,8 @@
 "use server";
 
 import { requirePermission } from "./auth";
-import { daftraError, daftraProducts, daftraStock, daftraStocks, daftraStores } from "./daftra";
+import { daftraError, daftraProducts, daftraStock, daftraStocks } from "./daftra";
+import { getDaftraSalesStores } from "./daftra-warehouse-scope";
 import { imageBytes } from "./daftra-image";
 import { revalidateDaftraCatalogs } from "./daftra-publication";
 import { getProducts, type Product } from "./products";
@@ -26,7 +27,7 @@ export async function importDaftraBatch(locale: string, page: number, offset: nu
   let sourceTotal: number | null = null;
   let stage = "read";
   try {
-    const [stores, source, existing] = await Promise.all([daftraStores(), daftraProducts(page, PAGE_SIZE), getProducts()]);
+    const [stores, source, existing] = await Promise.all([getDaftraSalesStores(), daftraProducts(page, PAGE_SIZE), getProducts()]);
     storeCount = stores.length;
     sourceTotal = source.total;
     if (!stores.length || (source.next && !source.items.length) || source.items.length > PAGE_SIZE) throw new Error("shape");
@@ -52,17 +53,8 @@ export async function importDaftraBatch(locale: string, page: number, offset: nu
     const skuUsed = new Set(existing.flatMap(p => p.inventory.map(v => v.sku.toUpperCase()).filter(Boolean)));
     const barcodeUsed = new Set(existing.flatMap(p => p.inventory.map(v => v.barcode).filter(Boolean)));
     stage = "save";
-    const warehouseSlugs = stores.map(store => `daftra-store-${store.id}`);
-    const { error: warehouseWrite } = await db.from("warehouses").upsert(stores.map((store, index) => ({
-      slug: warehouseSlugs[index], name_ar: `مستودع ${store.id}`, name_en: `Warehouse ${store.id}`,
-      city_ar: `مستودع ${store.id}`, city_en: `Warehouse ${store.id}`, active: true, sort_order: 100 + index,
-    })), { onConflict: "slug", ignoreDuplicates: true });
-    if (warehouseWrite) throw new Error("website_write");
-    const { data: locations, error: warehouseRead } = await db.from("warehouses").select("id,slug").in("slug", warehouseSlugs).eq("active", true);
-    if (warehouseRead || locations?.length !== stores.length) throw new Error("website_warehouses");
-    const locationIds = new Map(locations.map(row => [String(row.slug), String(row.id)]));
     const checkedAt = new Date().toISOString();
-    const mapping = stores.map((store, index) => ({ storeId: store.id, warehouseId: locationIds.get(warehouseSlugs[index])!, syncedAt: checkedAt }));
+    const mapping = stores.map(store => ({ storeId: store.id, warehouseId: store.warehouseId, syncedAt: checkedAt }));
     const sectionRequests = new Map<string, Promise<string>>();
 
     function catalogFor(category: string, image: string) {
@@ -78,7 +70,7 @@ export async function importDaftraBatch(locale: string, page: number, offset: nu
           const section = await db!.from("catalogs").select("id").eq("slug", slug).single();
           if (createCatalog.error || section.error || !section.data) throw new Error("catalog_write");
           const id = String(section.data.id);
-          const links = await db!.from("catalog_warehouses").upsert(mapping.map(location => ({ catalog_id: id, warehouse_id: location.warehouseId })), { onConflict: "catalog_id,warehouse_id", ignoreDuplicates: true });
+          const links = await db!.from("catalog_warehouses").upsert([...new Set(mapping.map(location => location.warehouseId))].map(warehouse_id => ({ catalog_id: id, warehouse_id })), { onConflict: "catalog_id,warehouse_id", ignoreDuplicates: true });
           if (links.error) throw new Error("catalog_warehouses");
           return id;
         })();
@@ -87,9 +79,8 @@ export async function importDaftraBatch(locale: string, page: number, offset: nu
       return entry;
     }
 
-    async function publish(item: (typeof source.items)[number], current: Product | undefined, sku: string, barcode: string, category: string, unit: string, quantities: Record<string, number>) {
-      const first = mapping[0];
-      const reference = { itemId: item.id, ...first, unit, locations: mapping };
+    async function publish(item: (typeof source.items)[number], current: Product | undefined, sku: string, barcode: string, category: string, unit: string, quantities: Record<string, number>, balances: (typeof mapping[number] & { quantity: number })[]) {
+      const reference = { itemId: item.id, ...mapping[0], unit, locations: balances };
       const modelCode = "DF-" + item.id;
       const alreadyImported = Boolean(current?.inventory[0]?.daftra?.locations);
       let picture = alreadyImported ? current?.images[0] : undefined;
@@ -141,10 +132,13 @@ export async function importDaftraBatch(locale: string, page: number, offset: nu
         const categories = new Set(records.flatMap(row => row?.category ? [row.category] : []));
         if (units.size > 1 || categories.size > 1) { totals.conflicts++; return; }
         const unit = [...units][0] ?? "";
-        const quantities = Object.fromEntries(mapping.map((location, index) => {
+        const quantities: Record<string, number> = {};
+        const balances = mapping.map((location, index) => {
           const qty = records[index]?.quantity;
-          return [location.warehouseId, qty != null && Number.isSafeInteger(qty) ? Math.max(0, qty) : 0];
-        }));
+          const quantity = qty != null && Number.isSafeInteger(qty) ? Math.max(0, qty) : 0;
+          quantities[location.warehouseId] = (quantities[location.warehouseId] ?? 0) + quantity;
+          return { ...location, quantity };
+        });
         if (!Object.values(quantities).some(q => q > 0)) { totals.noStock++; return; }
         const category = ([...categories][0] || item.category).replace(/^(?:0|null|—|-)$/i, "").normalize("NFC").slice(0, 160);
         const modelCode = "DF-" + item.id;
@@ -155,7 +149,7 @@ export async function importDaftraBatch(locale: string, page: number, offset: nu
         if (current ? (!current.updated_at || current.status !== "published" || current.inventory.length !== 1 || current.inventory[0].daftra?.itemId !== item.id || current.inventory[0].daftra.unit !== unit)
           : (linked.has(item.id) || skuUsed.has(sku) || Boolean(item.barcode && barcodeUsed.has(item.barcode)))) { totals.conflicts++; return; }
         if (!current) { skuUsed.add(sku); if (item.barcode) barcodeUsed.add(item.barcode); }
-        try { await publish(item, current, sku, item.barcode, category, unit, quantities); }
+        try { await publish(item, current, sku, item.barcode, category, unit, quantities, balances); }
         catch (error) { totals.errors++; console.warn("Daftra import item skipped", { itemId: item.id, code: error instanceof Error && /^(image_read|image_save|category_write|catalog_write|catalog_warehouses|product_update|product_insert)$/.test(error.message) ? error.message : "unknown" }); }
       }));
       cursor += group.length;
@@ -165,7 +159,7 @@ export async function importDaftraBatch(locale: string, page: number, offset: nu
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     console.warn("Daftra bulk batch stopped", { page, stage, code: /^(?:http_\d{3}|shape|timeout|connection|warehouse_column|on_hand_only|website_write|website_warehouses)$/.test(code) ? code : "unknown" });
-    const message = code === "on_hand_only" ? (ar ? "دفترة ما أعطت الرصيد المتاح للبيع لكل المستودعات. ما تم نشر أي صنف من هالدفعة." : "Not all warehouses returned available-to-sell stock. No items were published in this batch.")
+    const message = code === "sales_mapping" ? (ar ? "تعذّر العثور على أحد مستودعات البيع المعتمدة أو ربطه بفرع الموقع." : "A confirmed sales warehouse or its website branch could not be found.") : code === "on_hand_only" ? (ar ? "دفترة ما أعطت الرصيد المتاح للبيع لكل المستودعات. ما تم نشر أي صنف من هالدفعة." : "Not all warehouses returned available-to-sell stock. No items were published in this batch.")
       : stage === "save" && code !== "timeout" ? (ar ? "تعذّر تجهيز المستودعات أو حفظ هالدفعة بالموقع." : "Unable to prepare warehouses or save this batch.") : daftraError(error, ar);
     return { next: { page, offset: cursor }, totals, storeCount, sourceTotal, error: message };
   } finally {

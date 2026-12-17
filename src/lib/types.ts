@@ -34,7 +34,7 @@ export interface CatalogInventoryItem {
   barcode: string;
   quantities: Record<string, number>;
   daftra?: { itemId: string; storeId: string; warehouseId: string; unit: string; syncedAt: string;
-    locations?: { storeId: string; warehouseId: string; syncedAt: string }[] };
+    locations?: { storeId: string; warehouseId: string; syncedAt: string; quantity?: number }[] };
 }
 
 export interface Category {
