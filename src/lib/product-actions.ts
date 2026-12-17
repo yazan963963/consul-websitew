@@ -49,7 +49,7 @@ export async function saveProduct(locale: string, id: string | null, form: FormD
         const sku=String(item.sku ?? "").trim().toUpperCase(),barcode=String(item.barcode ?? "").trim();
         const linked=current?.inventory.find(v=>v.daftra&&v.sku===sku&&v.barcode===barcode);
         if(linked?.daftra && current?.catalog_id===catalog.id && current.sale_unit===unit &&
-          current.pieces_per_unit===numbers[0] && catalog.warehouseIds.includes(linked.daftra.warehouseId)){
+          current.pieces_per_unit===numbers[0] && (linked.daftra.locations ?? [linked.daftra]).every(location => catalog.warehouseIds.includes(location.warehouseId))){
           return {...linked,color:item.color.trim()};
         }
         const quantities: Record<string, number> = {};

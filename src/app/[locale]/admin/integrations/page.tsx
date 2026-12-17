@@ -1,5 +1,6 @@
 import Link from "next/link";
 import DaftraSyncForm from "@/components/admin/DaftraSyncForm";
+import DaftraBulkImport from "@/components/admin/DaftraBulkImport";
 import type { Locale } from "@/i18n/config";
 import { requirePermission } from "@/lib/auth";
 import { getCatalogs, getWarehouses } from "@/lib/data";
@@ -35,6 +36,7 @@ export default async function IntegrationsPage({ params, searchParams }: {
   const stock = selected ? await daftraStock(selected.id).then(value => ({ value, error: "" }), err => ({ value: null, error: daftraError(err, ar) })) : null;
   const errors = [...new Set([products?.error, stores?.error, stock?.error].filter(Boolean))];
   const canPublish = canApply && access.permissions.includes("catalogs.create") && access.permissions.includes("catalogs.edit");
+  const canBulkImport = canPublish && access.permissions.includes("warehouses.manage") && access.permissions.includes("categories.manage");
   const report = stock?.value;
   const eligible = report?.available && canPublish ? (products?.value?.items ?? []).flatMap(item => {
     const balance = report.balances.get(item.id);
@@ -50,6 +52,7 @@ export default async function IntegrationsPage({ params, searchParams }: {
       <p className="mt-3 text-sm leading-7 text-(--color-bone)">{ar ? "القراءة من دفترة باتجاه واحد. الأرصدة تظهر هنا للإدارة فقط؛ العميل يرى حالة التوفر دون الأرقام." : "One-way reads from Daftra. This admin view contains balances; customers see availability only."}</p>
       <p className="mt-1 text-xs text-(--color-bone)">{ar ? "الأصناف المنشورة من دفترة تتحدّث مرة يومياً. عند نفادها تُخفى من المتجر، وتعود بعد توفرها في المزامنة التالية." : "Published Daftra items refresh daily. Sold-out items disappear from the storefront and return after a later in-stock sync."}</p>
     </header>
+    {configured && canBulkImport && <DaftraBulkImport locale={locale}/>}
     {!canRead ? <p>{ar ? "عرض الأصناف والأرصدة يتطلب صلاحية المخزون." : "Inventory permission is required to read products and balances."}</p>
       : !configured ? <p>{ar ? "المفتاح غير متاح في هذا النشر. راجع إعدادات Production في Vercel." : "The key is not available in this deployment. Check the Production settings on Vercel."}</p>
       : !shouldRead ? <Link href={url(1)} prefetch={false} className="inline-block rounded-lg bg-(--color-gold) px-5 py-3 text-sm font-semibold text-(--color-ink)">{ar ? "جلب الأصناف من دفترة" : "Read products from Daftra"}</Link>

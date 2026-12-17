@@ -56,7 +56,7 @@ export async function syncDaftraStock(locale: string, _previous: DaftraSyncState
       }
     }
     const variants = active.filter(product => scoped.has(product.catalog_id)).flatMap(product => product.inventory.flatMap((variant, index) =>
-      variant.daftra && (variant.daftra.storeId !== sourceId || variant.daftra.warehouseId !== targetId) ? [] : [{ product, variant, index }]));
+      variant.daftra && (variant.daftra.locations || variant.daftra.storeId !== sourceId || variant.daftra.warehouseId !== targetId) ? [] : [{ product, variant, index }]));
     const queries = new Map<string, ReturnType<typeof fields>[number]>();
     for (const { variant } of variants) if (!variant.daftra) for (const [field, value] of fields(variant)) {
       if (value) queries.set(keyOf(field, value), [field, value]);

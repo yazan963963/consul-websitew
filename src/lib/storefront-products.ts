@@ -7,10 +7,15 @@ export function verifiedInventory(p: Product, now = Date.now()) {
   return p.inventory.flatMap(variant => {
     const source = variant.daftra;
     if (!source || !/^[1-9][0-9]{0,15}$/.test(source.itemId)) return [];
-    const time = Date.parse(source.syncedAt);
-    if (!Number.isFinite(time) || time > now || now - time > 48 * 60 * 60 * 1000) return [];
-    const q = variant.quantities[source.warehouseId];
-    return [{ ...variant, quantities: { [source.warehouseId]: Number.isSafeInteger(q) ? Math.max(0, q) : 0 } }];
+    const locations = (source.locations ?? [source]).filter(location => {
+      const time = Date.parse(location.syncedAt);
+      return Number.isFinite(time) && time <= now && now - time <= 48 * 60 * 60 * 1000;
+    });
+    if (!locations.length) return [];
+    return [{ ...variant, quantities: Object.fromEntries(locations.map(({ warehouseId }) => {
+      const q = variant.quantities[warehouseId];
+      return [warehouseId, Number.isSafeInteger(q) ? Math.max(0, q) : 0];
+    })) }];
   });
 }
 

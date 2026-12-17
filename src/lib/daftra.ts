@@ -28,7 +28,7 @@ function identifier(value: unknown): string {
   return id;
 }
 
-async function read(path: "/api2/products.json" | "/api2/stores.json" | "/api2/reports/warehouse_stock_balance", params: Record<string, string>) {
+async function read(path: "/api2/products.json" | "/api2/stores.json" | "/api2/reports/warehouse_stock_balance", params: Record<string, string> | URLSearchParams) {
   const key = process.env.DAFTRA_API_KEY?.trim();
   if (!key) throw new Error("missing_key");
   const url = new URL(path, ORIGIN);
@@ -57,14 +57,25 @@ export async function daftraProducts(page: number, limit = 25, search = "", incl
     const row = record(entry);
     const product = record(row.Product);
     const master = row.ProductMasterImage;
-    const rawImage = master && typeof master === "object" && !Array.isArray(master) ? string((master as RecordData).file_full_path) : "";
+    const pictures = [master, ...(Array.isArray(row.ProductImage) ? row.ProductImage : [])];
     let image = "";
-    try {
-      const url = new URL(rawImage);
-      if (url.protocol === "https:" && !url.username && !url.password && !url.port &&
-        url.hostname === "daftra-clients-data.s3.us-east-2.amazonaws.com" && url.pathname.startsWith("/files/")) image = url.href;
-    } catch { /* Not a supported product image. */ }
-    return { id: identifier(product.id), name: string(product.name), sku: string(product.product_code), barcode: string(product.barcode), image };
+    for (const picture of pictures) {
+      try {
+        const url = new URL(string(record(picture).file_full_path));
+        if (url.protocol === "https:" && !url.username && !url.password && !url.port &&
+          url.hostname === "daftra-clients-data.s3.us-east-2.amazonaws.com" && url.pathname.startsWith("/files/")) { image = url.href; break; }
+      } catch { /* Not a supported product image. */ }
+    }
+    const categories = Array.isArray(row.ProductCategory) ? row.ProductCategory.flatMap(value => {
+      try {
+        const entry = record(value);
+        const category = entry.Category ? record(entry.Category) : entry;
+        const label = string(category.name);
+        return label ? [label] : [];
+      } catch { return []; }
+    }) : [];
+    return { id: identifier(product.id), name: string(product.name), sku: string(product.product_code), barcode: string(product.barcode), image,
+      category: string(product.category) || categories[0] || "", type: string(product.type) };
   });
   return {
     items, next: Boolean(pagination.next),
@@ -97,21 +108,43 @@ export async function daftraStock(storeId: string) {
     if (!(error instanceof Error) || error.message !== "http_400") throw error;
     response = await read("/api2/reports/warehouse_stock_balance", { "warehouse_id[]": id });
   }
-  const { data } = response;
-  const stock = record(data);
+  return stockForStores(response, [id]).get(id)!;
+}
+
+type Balance = { quantity: number | null; unit: string; category: string };
+function stockForStores(response: RecordData, ids: string[]) {
+  const stock = record(response.data);
   const columns = list(stock.columns).map(record);
-  const available = "warehouse_" + id + "_available";
-  const key = [available, `warehouse_${id}_on_hand`, `warehouse_${id}`].find(k => columns.some(c => c.key === k));
-  if (!key) throw new Error("warehouse_column");
-  const balances = new Map<string, { quantity: number | null; unit: string }>();
+  const known = new Set(columns.map(c => c.key));
+  const stores = new Map(ids.map(id => {
+    const available = `warehouse_${id}_available`;
+    const key = [available, `warehouse_${id}_on_hand`, `warehouse_${id}`].find(k => known.has(k));
+    if (!key) throw new Error("warehouse_column");
+    return [id, { key, balances: new Map<string, Balance>(), available: key === available }] as const;
+  }));
+  const seen = new Set<string>();
   for (const item of list(stock.rows)) {
     const row = record(item), productId = identifier(row.product_id);
-    if (balances.has(productId)) throw new Error("shape");
-    const raw = row[key];
-    const n = (typeof raw === "number" || typeof raw === "string" && /^-?\d+(\.\d+)?$/.test(raw)) ? Number(raw) : NaN;
-    balances.set(productId, { quantity: raw === null ? 0 : Number.isFinite(n) && Math.abs(n) <= 100_000_000 ? n : null, unit: string(row.unit) });
+    if (seen.has(productId)) throw new Error("shape");
+    seen.add(productId);
+    for (const { key, balances } of stores.values()) {
+      const raw = row[key];
+      const n = (typeof raw === "number" || typeof raw === "string" && /^-?\d+(\.\d+)?$/.test(raw)) ? Number(raw) : NaN;
+      balances.set(productId, { quantity: raw === null ? 0 : Number.isFinite(n) && Math.abs(n) <= 100_000_000 ? n : null, unit: string(row.unit), category: string(row.category) });
+    }
   }
-  return { balances, available: key === available };
+  return stores;
+}
+
+export async function daftraStocks(ids: string[]) {
+  const unique = [...new Set(ids.map(identifier))];
+  if (unique.length <= 1) return stockForStoresForOne(unique);
+  const report = await read("/api2/reports/warehouse_stock_balance", new URLSearchParams(unique.map(id => ["warehouse_id[]", id])));
+  return stockForStores(report, unique);
+}
+
+async function stockForStoresForOne(ids: string[]) {
+  return new Map(await Promise.all(ids.map(async id => [id, await daftraStock(id)] as const)));
 }
 
 export async function daftraItemIds(field: "product_code" | "barcode", value: string) {
