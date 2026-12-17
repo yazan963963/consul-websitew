@@ -28,7 +28,7 @@ function identifier(value: unknown): string {
   return id;
 }
 
-async function read(path: "/api2/products.json" | "/api2/stores.json" | "/api2/reports/warehouse_stock_balance", params: Record<string, string> | URLSearchParams) {
+async function read(path: "/api2/products.json" | `/api2/products/${string}.json` | "/api2/stores.json" | "/api2/reports/warehouse_stock_balance", params: Record<string, string> | URLSearchParams) {
   const key = process.env.DAFTRA_API_KEY?.trim();
   if (!key) throw new Error("missing_key");
   const url = new URL(path, ORIGIN);
@@ -48,6 +48,55 @@ async function read(path: "/api2/products.json" | "/api2/stores.json" | "/api2/r
   return payload;
 }
 
+function productImage(row: RecordData, product: RecordData) {
+  const imageKeys = ["file_full_path", "file_url", "image_url", "url", "path", "image"];
+  const bucket = "daftra-clients-data";
+  function find(value: unknown, depth = 0): string {
+    if (depth > 4 || !value) return "";
+    if (typeof value === "string") {
+      try {
+        const url = new URL(value);
+        if (url.protocol !== "https:" || url.username || url.password || url.port) return "";
+        if ((url.hostname === `${bucket}.s3.us-east-2.amazonaws.com` || url.hostname === `${bucket}.s3-us-east-2.amazonaws.com` || url.hostname === `${bucket}.s3.amazonaws.com`) && url.pathname.startsWith("/files/")) return url.href;
+        if ((url.hostname === "s3.us-east-2.amazonaws.com" || url.hostname === "s3.amazonaws.com") && url.pathname.startsWith(`/${bucket}/files/`)) return url.href;
+      } catch { /* Not a direct image URL. */ }
+      return "";
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) { const image = find(item, depth + 1); if (image) return image; }
+    } else if (typeof value === "object") {
+      const fields = value as RecordData;
+      for (const field of [...imageKeys, "ProductImage", "ProductMasterImage", "Attachment"]) {
+        const image = find(fields[field], depth + 1); if (image) return image;
+      }
+      // Some CakePHP associations serialize as objects keyed by numeric indexes.
+      for (const key of Object.keys(fields).filter(key => /^\d+$/.test(key))) {
+        const image = find(fields[key], depth + 1); if (image) return image;
+      }
+    }
+    return "";
+  }
+  for (const candidate of [row.ProductMasterImage, row.ProductImage, product.ProductMasterImage, product.ProductImage, product.image_url, product.image]) {
+    const image = find(candidate);
+    if (image) return image;
+  }
+  return "";
+}
+
+export async function daftraProductImage(itemId: string) {
+  const id = identifier(itemId);
+  let response;
+  try { response = await read(`/api2/products/${id}.json`, { with_images: "1" }); }
+  catch (error) {
+    if (error instanceof Error && error.message === "http_404") return "";
+    throw error;
+  }
+  const row = record(response.data);
+  const product = record(row.Product);
+  if (identifier(product.id) !== id) throw new Error("shape");
+  return productImage(row, product);
+}
+
 export async function daftraProducts(page: number, limit = 25, search = "", includeImages = true) {
   const response = await read("/api2/products.json", {
     page: String(page), limit: String(limit), ...(includeImages ? { with_images: "1" } : {}), ...(search ? { keywords: search } : {}),
@@ -56,16 +105,7 @@ export async function daftraProducts(page: number, limit = 25, search = "", incl
   const items = list(response.data).map(entry => {
     const row = record(entry);
     const product = record(row.Product);
-    const master = row.ProductMasterImage;
-    const pictures = [master, ...(Array.isArray(row.ProductImage) ? row.ProductImage : [])];
-    let image = "";
-    for (const picture of pictures) {
-      try {
-        const url = new URL(string(record(picture).file_full_path));
-        if (url.protocol === "https:" && !url.username && !url.password && !url.port &&
-          url.hostname === "daftra-clients-data.s3.us-east-2.amazonaws.com" && url.pathname.startsWith("/files/")) { image = url.href; break; }
-      } catch { /* Not a supported product image. */ }
-    }
+    const image = productImage(row, product);
     const categories = Array.isArray(row.ProductCategory) ? row.ProductCategory.flatMap(value => {
       try {
         const entry = record(value);

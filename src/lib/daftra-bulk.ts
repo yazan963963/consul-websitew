@@ -1,7 +1,7 @@
 "use server";
 
 import { requirePermission } from "./auth";
-import { daftraError, daftraProducts, daftraStock, daftraStocks } from "./daftra";
+import { daftraError, daftraProductImage, daftraProducts, daftraStock, daftraStocks } from "./daftra";
 import { getDaftraSalesStores } from "./daftra-warehouse-scope";
 import { imageBytes } from "./daftra-image";
 import { revalidateDaftraCatalogs } from "./daftra-publication";
@@ -87,7 +87,16 @@ export async function importDaftraBatch(locale: string, page: number, offset: nu
       if (!picture) {
         let photo;
         try { photo = await imageBytes(item.image); }
-        catch { if (current?.images[0]) picture = current.images[0]; else throw new Error("image_read"); }
+        catch {
+          if (current?.images[0]) picture = current.images[0];
+          else {
+            try {
+              const signedImage = await daftraProductImage(item.id);
+              if (!signedImage || signedImage === item.image) throw new Error();
+              photo = await imageBytes(signedImage);
+            } catch { throw new Error("image_read"); }
+          }
+        }
         if (photo) {
           const path = `daftra-bulk/${item.id}.${photo.extension}`;
           const bucket = db!.storage.from("catalog-images");
@@ -125,7 +134,6 @@ export async function importDaftraBatch(locale: string, page: number, offset: nu
       const group = source.items.slice(cursor, cursor + 6);
       await Promise.all(group.map(async item => {
         totals.scanned++;
-        if (!item.image) { totals.noImage++; return; }
         if (!item.name || (item.type && item.type !== "1" && item.type !== "3")) { totals.conflicts++; return; }
         const records = mapping.map(location => reports.get(location.storeId)!.balances.get(item.id));
         const units = new Set(records.flatMap(row => row ? [row.unit] : []));
@@ -148,8 +156,19 @@ export async function importDaftraBatch(locale: string, page: number, offset: nu
         if (current?.status === "published" && current.inventory[0]?.daftra?.itemId === item.id && previousLocations && previousLocations.length === mapping.length && previousLocations.every(location => mapping.some(next => next.storeId === location.storeId && next.warehouseId === location.warehouseId))) { totals.existing++; return; }
         if (current ? (!current.updated_at || current.status !== "published" || current.inventory.length !== 1 || current.inventory[0].daftra?.itemId !== item.id || current.inventory[0].daftra.unit !== unit)
           : (linked.has(item.id) || skuUsed.has(sku) || Boolean(item.barcode && barcodeUsed.has(item.barcode)))) { totals.conflicts++; return; }
+        let image = item.image;
+        if (!image) {
+          try { image = await daftraProductImage(item.id); }
+          catch (error) {
+            totals.errors++;
+            const code = error instanceof Error ? error.message : "";
+            console.warn("Daftra image lookup failed", { itemId: item.id, code: /^(http_\d{3}|shape|connection|timeout)$/.test(code) ? code : "unknown" });
+            return;
+          }
+        }
+        if (!image) { totals.noImage++; return; }
         if (!current) { skuUsed.add(sku); if (item.barcode) barcodeUsed.add(item.barcode); }
-        try { await publish(item, current, sku, item.barcode, category, unit, quantities, balances); }
+        try { await publish({ ...item, image }, current, sku, item.barcode, category, unit, quantities, balances); }
         catch (error) { totals.errors++; console.warn("Daftra import item skipped", { itemId: item.id, code: error instanceof Error && /^(image_read|image_save|category_write|catalog_write|catalog_warehouses|product_update|product_insert)$/.test(error.message) ? error.message : "unknown" }); }
       }));
       cursor += group.length;
