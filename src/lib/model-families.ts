@@ -2,12 +2,33 @@ import type { Product } from './products';
 
 export function importedModel(p: Product) {
   if (!isImported(p)) return null;
-  const name = (p.name_en || p.name_ar).normalize('NFKC').trim();
-  // Require an explicit leading model code, not a matching photo or a partial name.
-  const match = /^([a-z0-9]{1,8}(?:-[a-z0-9]{1,8})?)(?:\s*[-:#]\s*|\s+)(.+)$/iu.exec(name);
-  if (!match || !/\d/.test(match[1]) || /^\d{1,2}$/.test(match[1]) || /^(?:\d+pcs?|\d+in|\d+dw|\d+sw)$/i.test(match[1])) return null;
-  return { code: match[1].toUpperCase(), option: match[2].trim() };
+  for (const raw of [p.name_en, p.name_ar]) {
+    const name = raw.normalize('NFKC').replace(/[‐‑‒–—−]/g, '-').replace(/\s+/g, ' ').trim();
+    const leading = /^([a-z0-9]{1,8}(?:-[a-z0-9]{1,8})?)(?:\s*[-:#]\s*|\s+)(.+)$/iu.exec(name);
+    if (leading && /\d/.test(leading[1]) && !/^\d{1,2}$/.test(leading[1]) && !/^\d+(?:pcs?|in|dw|sw)$/i.test(leading[1])) {
+      return { code: displayCode(leading[1]), option: leading[2].trim() };
+    }
+    // Arabic descriptions often precede the code. Accept one unambiguous model
+    // token; bare numbers in size lists are not model identifiers.
+    if (!/^\p{Script=Arabic}/u.test(name)) continue;
+    const embedded = [...name.matchAll(/(?:^|[^a-z0-9/\-])([a-z][a-z0-9]{0,4}\s*-\s*\d{1,6}[a-z]?|[a-z]{1,6}\d{2,6}[a-z]?)(?![a-z0-9/\-])/giu)];
+    if (embedded.length === 1) {
+      const [full, code] = embedded[0];
+      const option = name.slice(embedded[0].index + full.length).replace(/^[\s:#-]+/, '');
+      return { code: displayCode(code), option: option || name };
+    }
+    if (!embedded.length) {
+      // Numeric model identifiers are safe here only when followed by an
+      // explicit color, and not when they are part of a size list.
+      const numeric = [...name.matchAll(/\s(\d{3,8}(?:-\d{1,5})?)\s+((?:black|blue|brown|coffee|grey|gray|green|pink|purple|red|silver|white|beige|gold|dark|light|navy|rose|champagne|أسود|اسود|أزرق|ازرق|بني|رمادي|وردي|فضي|ذهبي)\b.*)$/giu)];
+      if (numeric.length === 1) return { code: numeric[0][1], option: numeric[0][2] };
+    }
+  }
+  return null;
 }
+
+const displayCode = (code: string) => code.toUpperCase().replace(/\s+/g, '');
+const canonicalCode = (code: string) => displayCode(code).replace(/^([A-Z]+)-(?=\d)/, '$1');
 
 function isImported(p: Product) {
   return /^DF-\d+$/.test(p.model_code) && p.inventory.length === 1 && Boolean(p.inventory[0].daftra);
@@ -28,7 +49,7 @@ export function modelFamilies(products: Product[]) {
       if (identities.some(key => seen.has(key))) continue;
       identities.forEach(key => seen.add(key));
     }
-    const key = imported ? `${p.catalog_id}:${imported.code}` : p.id;
+    const key = imported ? `${p.catalog_id}:${canonicalCode(imported.code)}` : p.id;
     if (!groups.has(key)) groups.set(key, { model: imported?.code ?? null, products: [] });
     groups.get(key)!.products.push(p);
   }
