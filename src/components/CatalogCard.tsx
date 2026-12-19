@@ -7,9 +7,9 @@ import type {Dictionary} from '@/i18n/getDictionary';
 
 export default function CatalogCard({catalog,locale,dict,priority=false,layout='grid',locations=[]}:{catalog:PublicCatalog;locale:Locale;dict:Dictionary;priority?:boolean;layout?:'grid'|'list';locations?:string[]}){
   const ar=locale==='ar',Arrow=ar?ArrowUpLeft:ArrowUpRight;
-  return <Link href={'/'+locale+'/catalog/'+catalog.slug} className={'collection-card group '+(layout==='list'?'sm:grid sm:grid-cols-[220px_1fr]':'')}>
-    <div className={'relative overflow-hidden bg-[#f4f2ed] '+(layout==='list'?'aspect-[16/10] sm:aspect-auto sm:min-h-52':'aspect-[16/11]')}>
-      <Image src={catalog.coverUrl} alt={ar?catalog.nameAr:catalog.nameEn} fill priority={priority} sizes={layout==='list'?'(max-width:640px) 92vw, 220px':'(max-width:640px) 92vw, (max-width:1024px) 46vw, 380px'} className="object-contain p-3 transition-transform duration-500 group-hover:scale-[1.035]"/>
+  return <Link href={'/'+locale+'/catalog/'+catalog.slug} className={'collection-card group '+(layout==='list'?'grid grid-cols-[minmax(80px,32%)_minmax(0,1fr)] sm:grid-cols-[220px_1fr]':'')}>
+    <div className={'relative overflow-hidden bg-[#f4f2ed] '+(layout==='list'?'min-h-28 sm:min-h-52':'aspect-[16/11]')}>
+      <Image src={catalog.coverUrl} alt="" fill priority={priority} sizes={layout==='list'?'(max-width:640px) 32vw, 220px':'(max-width:640px) 92vw, (max-width:1024px) 46vw, 380px'} className="object-contain p-3 transition-transform duration-500 group-hover:scale-[1.035]"/>
       {catalog.isNew&&<span className="absolute start-3 top-3 rounded-full border border-[#d2b17a]/35 bg-[#111315] px-3 py-1 text-[10px] text-[#e0c390]">{dict.catalog.new}</span>}
       {catalog.images.length > 0 && <span className="absolute bottom-3 end-3 flex items-center gap-1.5 rounded-full border border-black/5 bg-white/95 px-2.5 py-1.5 text-[10px] text-[#333]"><Images size={12} aria-hidden="true"/>{catalog.images.length} {ar?'صورة':'images'}</span>}
     </div>
