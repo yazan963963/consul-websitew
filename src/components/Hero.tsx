@@ -31,7 +31,7 @@ export default function Hero({ locale, featured, description, hasWarehouses }: {
       </div>
       <div className={styles.visual}>
         <div className={styles.photo}>
-          <Image src="/brand/consul-home-luggage.webp" alt="" fill loading="eager" fetchPriority="high" sizes="(max-width: 767px) 92vw, (max-width: 1279px) 52vw, 650px" className={styles.image} />
+          <Image src="/brand/consul-home-black-gold.webp" alt="" fill loading="eager" fetchPriority="high" sizes="(max-width: 767px) 92vw, (max-width: 1279px) 52vw, 650px" className={styles.image} />
         </div>
         {featured && <Link href={`/${locale}/catalog/${featured.slug}`} className={styles.featured}>
           <span className="min-w-0">

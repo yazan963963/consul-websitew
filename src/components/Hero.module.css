@@ -1,6 +1,6 @@
 .hero {
   color: #fff7e8;
-  background: radial-gradient(ellipse at 50% 0%, #303a2b 0%, #19241c 57%, #141d17 100%);
+  background: radial-gradient(ellipse at 50% 0%, #c69b4d21, transparent 65%), #0a0a0a;
   border-block-end: 1px solid #ad8c5060;
 }
 
@@ -64,7 +64,7 @@
   font-weight: 700;
 }
 
-.primary { background: #efcb94; color: #19241c; }
+.primary { background: #efcb94; color: #0a0a0a; }
 .primary:hover { background: #ffe0ac; }
 .secondary { border-color: #ad946b; color: #fff7e8; }
 .secondary:hover { background: #ffffff15; }
@@ -78,7 +78,7 @@
   overflow: hidden;
   border: 1px solid #bba47980;
   border-radius: clamp(1rem, 2vw, 1.75rem);
-  background: #222d23;
+  background: #151515;
 }
 
 .photo {
@@ -100,7 +100,7 @@
   font-size: .9rem;
 }
 
-.featured:hover { background: #303a2b; }
+.featured:hover { background: #241e14; }
 .featured:focus-visible { outline-offset: -4px; }
 .featured svg, .featuredLabel { color: #efcb94; }
 .featuredLabel { display: block; font-size: .72rem; margin-block-end: .15rem; }
