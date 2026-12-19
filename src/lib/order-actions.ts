@@ -9,6 +9,7 @@ import {recordActivity} from './activity';
 import type {CartLine} from './cart';
 import {getProduct} from './products';
 import {isStorefrontProduct,verifiedInventory} from './storefront-products';
+import {daftraVariantIdentities} from './model-families';
 export interface SubmitOrderState {error?:string;orderId?:string;placed?:CartLine[]}
 export async function submitOrder(locale:string,_previous:SubmitOrderState,form:FormData):Promise<SubmitOrderState>{
   const ar=locale==='ar';if(!['ar','en'].includes(locale))return {error:'Invalid locale'};
@@ -29,11 +30,16 @@ export async function submitOrder(locale:string,_previous:SubmitOrderState,form:
     const ids=[...new Set(lines.map(line=>line.productId))];
     const products=new Map<string,Awaited<ReturnType<typeof getProduct>>>();
     for(let i=0;i<ids.length;i+=10) await Promise.all(ids.slice(i,i+10).map(async id=>products.set(id,await getProduct(id))));
+    const usedStock = new Set<string>();
     for(const line of lines){
       const product=products.get(line.productId);
-      if(!product||!isStorefrontProduct(product)||!verifiedInventory(product).some(v=>v.color===line.color&&Object.values(v.quantities).some(q=>q>=line.quantity))){
+      const variant = product && verifiedInventory(product).find(v=>v.color===line.color&&Object.values(v.quantities).some(q=>q>=line.quantity));
+      if(!product||!isStorefrontProduct(product)||!variant){
         return {error:ar?'أحد الأصناف أو الكميات المطلوبة لم يعد متاحاً. راجع السلة.':'An item or requested quantity is no longer available. Review your cart.'};
       }
+      const identities = daftraVariantIdentities(variant);
+      if (identities.some(identity => usedStock.has(identity))) return {error:ar?'في بندين مرتبطين بنفس الصنف في دفترة. احذف البند المكرر من السلة.':'Two lines refer to the same Daftra item. Remove the duplicate from your cart.'};
+      identities.forEach(identity => usedStock.add(identity));
     }
   } catch {return {error:ar?'تعذّر التحقق من التوفر حالياً.':'Unable to verify availability right now.'};}
   const {data,error}=await db.rpc('submit_wholesale_order',{p_customer:customer.id,p_key:key,p_delivery:{...delivery,email:customer.email},p_lines:lines});
