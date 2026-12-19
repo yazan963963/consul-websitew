@@ -1,5 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter, Tajawal } from "next/font/google";
+import "@fontsource/fraunces/latin-400.css";
+import "@fontsource/fraunces/latin-500.css";
+import "@fontsource/fraunces/latin-600.css";
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-500.css";
+import "@fontsource/inter/latin-600.css";
+import "@fontsource/inter/latin-700.css";
+import "@fontsource/tajawal/arabic-400.css";
+import "@fontsource/tajawal/arabic-500.css";
+import "@fontsource/tajawal/arabic-700.css";
 import "../globals.css";
 import { locales, localeMeta, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
@@ -7,26 +16,6 @@ import ThemeProvider from "@/components/ThemeProvider";
 import SiteFrame from "@/components/SiteFrame";
 import RegisterSW from "@/components/RegisterSW";
 import { getSiteSettings } from "@/lib/data";
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["400", "500", "600"],
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-body",
-  display: "swap",
-});
-
-const tajawal = Tajawal({
-  subsets: ["arabic"],
-  variable: "--font-arabic",
-  weight: ["400", "500", "700"],
-  display: "swap",
-});
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -98,9 +87,7 @@ export default async function LocaleLayout({
       dir={dir}
       suppressHydrationWarning
     >
-      <body
-        className={`${fraunces.variable} ${inter.variable} ${tajawal.variable}`}
-      >
+      <body>
         <ThemeProvider>
           <RegisterSW />
           <SiteFrame locale={currentLocale} dict={dict} siteSettings={siteSettings}>{children}</SiteFrame>
