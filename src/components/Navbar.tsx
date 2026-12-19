@@ -13,7 +13,7 @@ export default function Navbar({locale,dict}:{locale:Locale;dict:Dictionary;what
   const [open,setOpen]=useState(false),path=usePathname(),router=useRouter(),ar=locale==='ar',menuId=useId();
   const other=ar?'en':'ar',base='/'+locale,Arrow=ar?ArrowUpLeft:ArrowUpRight;
   const links=[{href:base,label:ar?'الرئيسية':'Home'},{href:base+'/warehouses',label:ar?'المستودعات':'Locations'},{href:base+'/catalogs',label:ar?'أقسام الحقائب':'Collections'},{href:base+'/account',label:ar?'حساب الجملة':'My account'}];
-  function active(href:string){return href===base?path===base:path.startsWith(href)||(href===base+'/catalogs'&&path.startsWith(base+'/catalog/'));}
+  function active(href:string){return href===base?path===base:path===href||path.startsWith(href+'/')||(href===base+'/catalogs'&&path.startsWith(base+'/catalog/'));}
   useEffect(()=>{setOpen(false);},[path]);
   useEffect(()=>{if(!open)return;const close=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false);};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close);},[open]);
   function search(){setOpen(false);const input=document.getElementById('site-search');if(input){input.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});input.focus({preventScroll:true});}else router.push(base+'/catalogs#catalogs');}

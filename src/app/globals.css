@@ -153,6 +153,14 @@ html.light {
 html.light .storefront-shell { --color-ink:#f7f6f2; --color-surface:#fff; --color-surface-2:#efeee8; --color-line:#deddd6; --color-ivory:#242522; --color-bone:#53554e; --color-smoke:#6c7069; --color-gold:#886127; --color-gold-bright:#a77c3b; }
 .store-header { position:fixed; inset:0 0 auto; z-index:50; background:var(--color-ink); border-bottom:1px solid var(--color-line); }
 .storefront-main { padding-top:112px; }
+.store-skip-link { position:fixed; z-index:110; top:12px; inset-inline-start:12px; padding:12px 18px; border-radius:8px; background:var(--color-ink); color:var(--color-ivory); transform:translateY(calc(-100% - 20px)); }
+.store-skip-link:focus { transform:none; }
+.home-warehouse-link { transition:border-color .18s ease,background-color .18s ease; }
+.home-warehouse-link:hover { border-color:var(--color-gold); background:var(--color-surface-2); }
+@media (prefers-reduced-motion:reduce) {
+  .storefront-shell .collection-card,.storefront-shell .collection-card *, .home-warehouse-link, .store-button, .store-button-secondary { transition:none; }
+  .storefront-shell .collection-card:hover,.storefront-shell .collection-card:hover img { transform:none; scale:none; }
+}
 .store-hero { background:radial-gradient(ellipse at 84% 30%,#b59a6220,transparent 55%),var(--color-ink); }
 .store-hero-orbit { box-shadow:0 0 0 70px #b59a6204,0 0 0 140px #b59a6203; }
 .store-bottom-nav { min-height:76px; padding-bottom:calc(8px + env(safe-area-inset-bottom,0px)); box-shadow:0 -8px 32px #00000010; }

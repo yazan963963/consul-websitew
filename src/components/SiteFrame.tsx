@@ -8,7 +8,13 @@ import MobileStoreNav from './MobileStoreNav';
 import type { SiteSettings } from "@/lib/types";
 
 export default function SiteFrame({children,locale,dict,siteSettings}:{children:React.ReactNode;locale:Locale;dict:Dictionary;siteSettings:SiteSettings}){
-  const admin=usePathname().startsWith(`/${locale}/admin`);
+  const pathname=usePathname();
+  const admin=pathname===`/${locale}/admin` || pathname.startsWith(`/${locale}/admin/`);
   if(admin) return children;
-  return <div className="storefront-shell"><Navbar locale={locale} dict={dict} whatsapp={siteSettings.whatsapp}/><main className="storefront-main">{children}</main><Footer locale={locale} dict={dict} settings={siteSettings}/><MobileStoreNav locale={locale}/></div>;
+  return <div className="storefront-shell">
+    <a href="#main-content" className="store-skip-link">{locale==='ar'?'انتقل إلى المحتوى':'Skip to content'}</a>
+    <Navbar locale={locale} dict={dict} whatsapp={siteSettings.whatsapp}/>
+    <main id="main-content" tabIndex={-1} className="storefront-main">{children}</main>
+    <Footer locale={locale} dict={dict} settings={siteSettings}/><MobileStoreNav locale={locale}/>
+  </div>;
 }

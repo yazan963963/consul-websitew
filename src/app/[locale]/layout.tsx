@@ -4,7 +4,6 @@ import "../globals.css";
 import { locales, localeMeta, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import ThemeProvider from "@/components/ThemeProvider";
-import SplashScreen from "@/components/SplashScreen";
 import SiteFrame from "@/components/SiteFrame";
 import RegisterSW from "@/components/RegisterSW";
 import { getSiteSettings } from "@/lib/data";
@@ -104,7 +103,6 @@ export default async function LocaleLayout({
       >
         <ThemeProvider>
           <RegisterSW />
-          <SplashScreen />
           <SiteFrame locale={currentLocale} dict={dict} siteSettings={siteSettings}>{children}</SiteFrame>
         </ThemeProvider>
       </body>
