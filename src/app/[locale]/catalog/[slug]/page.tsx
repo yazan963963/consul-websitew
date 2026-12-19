@@ -45,12 +45,12 @@ export default async function CatalogPage({
   const [dict, catalog, warehouses] = await Promise.all([getDictionary(locale), getCatalogBySlug(slug), getWarehouses()]);
 
   if (!catalog) notFound();
-  const products=/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(catalog.id)?(await getProducts(catalog.id,'published')).filter(isStorefrontProduct):[];
+  const products=/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(catalog.id)?(await getProducts(catalog.slug.startsWith('daftra-import-') ? undefined : catalog.id,'published')).filter(isStorefrontProduct):[];
 
   const ar = locale === "ar";
   const name = ar ? catalog.nameAr : catalog.nameEn;
   const locations = warehouses.filter(w => catalog.warehouseIds.includes(w.id));
-  const hasEntries = products.length > 0;
+  const hasEntries = products.some(p => p.catalog_id === catalog.id);
 
   return (
     <>
@@ -74,8 +74,8 @@ export default async function CatalogPage({
         </div>
       </section>
       <div className="mx-auto max-w-7xl px-5 pb-10 md:px-8 md:pb-14">
-        {products.length>0&&<p className="mx-auto mt-6 flex max-w-3xl items-start gap-3 rounded-xl border border-(--color-gold)/20 bg-(--color-gold)/5 p-4 text-sm leading-6 text-(--color-bone)"><ShoppingBag size={17} className="mt-0.5 shrink-0 text-(--color-gold)"/>{ar?"حدد الكمية المطلوبة لكل لون، وبعدها أضف الألوان المختارة للسلة دفعة واحدة.":"Set a quantity for each color you want, then add all selected colors to your cart together."}</p>}
-        <ProductModels products={products} images={[]} warehouses={locations} locale={locale}/>
+        {hasEntries&&<p className="mx-auto mt-6 flex max-w-3xl items-start gap-3 rounded-xl border border-(--color-gold)/20 bg-(--color-gold)/5 p-4 text-sm leading-6 text-(--color-bone)"><ShoppingBag size={17} className="mt-0.5 shrink-0 text-(--color-gold)"/>{ar?"حدد الكمية المطلوبة لكل لون أو مقاس، وبعدها أضف الخيارات للسلة دفعة واحدة.":"Set a quantity for each color or size, then add all selected options to your cart together."}</p>}
+        <ProductModels products={products} images={[]} warehouses={locations} locale={locale} catalogId={catalog.id}/>
         {!hasEntries&&<p className="mx-auto mt-8 max-w-3xl rounded-xl border border-dashed border-(--color-line) p-6 text-center text-sm text-(--color-bone)">{ar?"لا توجد منتجات مصوّرة ومتاحة للطلب في هذا القسم حالياً.":"There are no pictured products available to order in this collection yet."}</p>}
       </div>
     </>

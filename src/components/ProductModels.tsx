@@ -6,15 +6,15 @@ import ProductSectionBrowser from './ProductSectionBrowser';
 import type {Locale} from '@/i18n/config';
 import type {CatalogImage,Warehouse} from '@/lib/types';
 import {Maximize2,Package} from 'lucide-react';
-import {importedModel,modelFamilies} from '@/lib/model-families';
+import {importedModel,catalogModelFamilies} from '@/lib/model-families';
 import ModelVariantPurchase from './ModelVariantPurchase';
 
-export default function ProductModels({products,images,warehouses,locale}:{products:Product[];images:CatalogImage[];warehouses:Warehouse[];locale:Locale}){
+export default function ProductModels({products,images,warehouses,locale,catalogId}:{products:Product[];images:CatalogImage[];warehouses:Warehouse[];locale:Locale;catalogId:string}){
   const ar=locale==='ar',units=ar?{piece:'حقيبة',set:'طقم',carton:'كرتون'}:{piece:'piece',set:'set',carton:'carton'};
-  const entries:Array<{product:Product;family:ReturnType<typeof modelFamilies>[number]}|{image:CatalogImage}>=[];
+  const entries:Array<{product:Product;family:ReturnType<typeof catalogModelFamilies>[number]}|{image:CatalogImage}>=[];
   const rendered=new Set<string>();
-  const families=modelFamilies(products);
-  const add=(family:ReturnType<typeof modelFamilies>[number])=>{const product=family.products[0];if(!rendered.has(product.id)){entries.push({product,family});rendered.add(product.id);}};
+  const families=catalogModelFamilies(products,catalogId);
+  const add=(family:ReturnType<typeof catalogModelFamilies>[number])=>{const product=family.products.find(p=>p.catalog_id===catalogId)??family.products[0];if(!rendered.has(product.id)){entries.push({product,family});rendered.add(product.id);}};
   // Keep the original section image order. Multiple angles remain one model.
   for(const image of [...images].sort((a,b)=>a.sortOrder-b.sortOrder)){
     const matches=families.filter(f=>f.products.some(p=>p.images.includes(image.url)));
