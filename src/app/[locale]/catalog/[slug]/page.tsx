@@ -57,13 +57,13 @@ export default async function CatalogPage({
 
   return (
     <>
-      <section className="store-hero border-b border-(--color-line) px-5 pb-8 pt-6 md:px-8 md:pb-12">
+      <section className="catalog-edition catalog-edition-hero border-b border-(--color-line) px-4 pb-6 pt-5 md:px-8 md:pb-12">
         <div className="mx-auto max-w-7xl">
           <StoreBreadcrumbs locale={locale} items={[{label:ar?"الكتالوجات":"Catalogs",href:`/${locale}/catalogs`},{label:name}]}/>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-3 sm:mt-7 sm:gap-5">
             <div className="min-w-0">
               <p className="section-kicker">CONSUL / COLLECTION</p>
-              <h1 dir="auto" className="mt-2 break-words text-2xl font-semibold leading-tight sm:text-3xl md:text-5xl">{name}</h1>
+              <h1 dir="auto" className="mt-2 break-words text-2xl font-semibold leading-tight text-(--color-gold) sm:text-3xl md:text-5xl">{name}</h1>
               <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-(--color-bone)">
                 {previewImages.length > 0 && <><Images size={15} aria-hidden="true" className="text-(--color-gold)"/>{previewImages.length} {ar?"صورة":"images"} · </>}{dict.catalog.updated} {formatDate(catalog.updatedAt, locale)}
               </p>
@@ -76,9 +76,11 @@ export default async function CatalogPage({
           {locations.length>0&&<div className="mt-6 flex flex-wrap gap-2">{locations.map(w=><Link key={w.id} href={`/${locale}/warehouses/${w.slug}`} className="inline-flex items-center gap-2 rounded-full border border-(--color-line) px-3 py-2 text-xs text-(--color-bone) hover:border-(--color-gold)"><MapPin size={13} className="text-(--color-gold)"/>{ar?w.cityAr:w.cityEn}</Link>)}</div>}
         </div>
       </section>
-      <div className="mx-auto max-w-7xl px-5 pb-10 md:px-8 md:pb-14">
-        <ProductModels products={products} images={previewImages} warehouses={locations} locale={locale} catalogId={catalog.id}/>
-        {!hasContent&&<p className="mx-auto mt-8 max-w-3xl rounded-xl border border-dashed border-(--color-line) p-6 text-center text-sm text-(--color-bone)">{ar?"ما في موديلات أو صور للعرض بهالقسم حاليًا.":"There are no models or photos to browse in this collection yet."}</p>}
+      <div className="catalog-models-surface flow-root">
+        <div className="mx-auto max-w-7xl px-4 pb-10 md:px-8 md:pb-14">
+          <ProductModels products={products} images={previewImages} warehouses={locations} locale={locale} catalogId={catalog.id}/>
+          {!hasContent&&<p className="mx-auto mt-8 max-w-3xl rounded-xl border border-dashed border-(--color-line) p-6 text-center text-sm text-(--color-bone)">{ar?"ما في موديلات أو صور للعرض بهالقسم حاليًا.":"There are no models or photos to browse in this collection yet."}</p>}
+        </div>
       </div>
     </>
   );

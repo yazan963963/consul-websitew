@@ -162,6 +162,24 @@ html.light .storefront-shell { --color-ink:#f7f6f2; --color-surface:#fff; --colo
   .storefront-shell .collection-card:hover,.storefront-shell .collection-card:hover img { transform:none; scale:none; }
 }
 .store-hero { background:radial-gradient(ellipse at 84% 30%,#b59a6220,transparent 55%),var(--color-ink); }
+.catalog-edition {
+  --color-ink:#0a0a0a;
+  --color-surface:#151515;
+  --color-surface-2:#241e14;
+  --color-line:#554632;
+  --color-gold:#efcb94;
+  --color-gold-bright:#ffe0ac;
+  --color-ivory:#fff7e8;
+  --color-bone:#e1dbce;
+  --color-smoke:#bfb4a2;
+  background:var(--color-ink);
+  color:var(--color-ivory);
+}
+.catalog-edition-hero {
+  background:radial-gradient(ellipse at 50% 0%, #c69b4d21, transparent 75%),var(--color-ink);
+}
+html:not(.light) .catalog-models-surface { background:#0a0a0a; }
+html:not(.light) .catalog-models-surface .catalog-model-entry > article { background:#151515; border-color:#554632; }
 .store-hero-orbit { box-shadow:0 0 0 70px #b59a6204,0 0 0 140px #b59a6203; }
 .store-bottom-nav { min-height:76px; padding-bottom:calc(8px + env(safe-area-inset-bottom,0px)); box-shadow:0 -8px 32px #00000010; }
 .warehouse-editorial { transition:border-color .2s; }

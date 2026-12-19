@@ -18,5 +18,5 @@ export default async function CatalogsPage({
     getWarehouses(),
   ]);
 
-  return <CatalogGrid catalogs={catalogs.map(toPublicCatalog)} categories={categories} warehouses={warehouses} locale={locale} dict={dict} description={locale === "ar" ? settings.libraryDescriptionAr : settings.libraryDescriptionEn} />;
+  return <div className="catalog-edition catalog-edition-hero"><CatalogGrid catalogs={catalogs.map(toPublicCatalog)} categories={categories} warehouses={warehouses} locale={locale} dict={dict} description={locale === "ar" ? settings.libraryDescriptionAr : settings.libraryDescriptionEn} /></div>;
 }

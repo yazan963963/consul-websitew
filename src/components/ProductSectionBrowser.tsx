@@ -20,9 +20,9 @@ export default function ProductSectionBrowser({ entries, locale }: { entries: Se
   const showScopes = entries.some(entry => entry.preview || !entry.available);
 
   return <section id="models" className="mx-auto mt-5 max-w-3xl space-y-4 scroll-mt-32 sm:mt-8 sm:space-y-6">
-    <div className="sticky top-28 z-20 rounded-xl border border-(--color-line) bg-(--color-ink) p-2.5 shadow-sm sm:p-3">
+    <div className="catalog-edition rounded-xl border border-(--color-line) p-2.5 sm:sticky sm:top-28 sm:z-20 sm:p-3">
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold">{ar ? 'موديلات القسم' : 'Collection models'}</h2>
+        <h2 className="text-sm font-semibold text-(--color-gold)">{ar ? 'موديلات القسم' : 'Collection models'}</h2>
         <p className="text-xs text-(--color-bone)" role="status">{ar ? `${visible.size} من ${entries.length}` : `${visible.size} of ${entries.length}`}</p>
       </div>
       <div className="flex flex-wrap gap-2">
